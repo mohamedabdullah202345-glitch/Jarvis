@@ -2,25 +2,21 @@
   <img src="./.github/assets/livekit-mark.png" alt="LiveKit logo" width="100" height="100">
 </a>
 
-# LiveKit Agents starter for Python
+# Jarvis — Voice AI Assistant
 
-A starter project for building voice AI apps with [LiveKit Agents for Python](https://github.com/livekit/agents) and [LiveKit Cloud](https://cloud.livekit.io/).
+A personal voice AI assistant built with [LiveKit Agents for Python](https://github.com/livekit/agents), Google Gemini Live, Playwright browser automation, and a Next.js frontend in [`frontend/`](frontend/).
 
-The starter includes:
+The current system includes:
 
-- A simple [voice AI assistant](https://docs.livekit.io/agents/start/voice-ai/) to extend and customize.
-- A voice pipeline built on [LiveKit Inference](https://docs.livekit.io/agents/models/inference/), which gives you access to [models](https://docs.livekit.io/agents/models/) from top labs with no extra configuration:
-  - The default LLM is Gemma 4 31B, an open-weight model [hosted by LiveKit](https://docs.livekit.io/agents/models/llm/livekit/) and tuned for voice AI.
-  - The default TTS is [Fish Audio S2.1 Pro](https://docs.livekit.io/agents/models/tts/fishaudio/), an expressive and cost-effective voice.
-  - More than 50 other models are available from OpenAI, Cartesia, Deepgram, and other providers.
-  - [Realtime models](https://docs.livekit.io/agents/models/realtime/) such as OpenAI GPT-Live. Many other models are available through the [plugin ecosystem](https://docs.livekit.io/agents/models/#plugins).
-- [Expressive mode](https://docs.livekit.io/agents/models/tts/expressive/), on by default, so your agent's voice carries emotion and pacing that fit the conversation.
-- [Keyterms](https://docs.livekit.io/agents/models/stt/keyterms/), on by default, so speech recognition gets your names, brands, and jargon right, including names it picks up during the conversation, like a caller's.
-- [LiveKit Turn Detector](https://docs.livekit.io/agents/logic/turns/turn-detector/), which knows when the user has finished speaking, in 14 languages.
-- [Adaptive interruption handling](https://docs.livekit.io/agents/logic/turns/adaptive-interruption-handling/), which tells a real interruption from an "uh-huh" or background noise, so your agent doesn't stop talking when it shouldn't.
-- [Background voice cancellation](https://docs.livekit.io/transport/media/noise-cancellation/).
+- A voice AI butler persona (`Jarvis`) defined in [`src/agent.py`](src/agent.py), registered as `my-agent`.
+- Realtime speech-to-speech AI powered by **Google Gemini Live** (`google.beta.realtime.RealtimeModel`, model `gemini-3.1-flash-live-preview`, voice `Enceladus`, language `en-GB`).
+  - Requires `GOOGLE_API_KEY` alongside your LiveKit credentials (see [`.env.example`](.env.example)).
+- Web search via DuckDuckGo (`search_web` in [`src/tools.py`](src/tools.py)).
+- Safe headless Chromium browser automation via Playwright ([`src/browser/`](src/browser/)) with URL/SSRF blocking and confirmation tokens for consequential actions.
+- Basic LiveKit RPC device command routing (`control_device` ↔ `deviceCommand` in the web client; currently opens validated `http`/`https` links only).
+- [LiveKit Turn Detector](https://docs.livekit.io/agents/logic/turns/turn-detector/), [adaptive interruption handling](https://docs.livekit.io/agents/logic/turns/adaptive-interruption-handling/), preemptive generation, and `ai-coustics` noise cancellation.
 - Session transcripts, traces, and recordings from LiveKit [Agent Observability](https://docs.livekit.io/testing/observability/).
-- [Simulations](https://docs.livekit.io/testing/simulations/) that test full conversations with your agent, run in CI on every merge to `main`.
+- [Simulations](https://docs.livekit.io/testing/simulations/) in [`scenarios.yaml`](scenarios.yaml). *(Note: `.github/workflows/simulations.yml` still needs Playwright Chromium installation and `GOOGLE_API_KEY` secret configuration before browser/live scenarios can run in CI.)*
 - A `Dockerfile` for [deploying to LiveKit Cloud](https://docs.livekit.io/deploy/agents/).
 
 The starter works with any [custom web or mobile frontend](https://docs.livekit.io/frontends/) or with [telephony](https://docs.livekit.io/telephony/).

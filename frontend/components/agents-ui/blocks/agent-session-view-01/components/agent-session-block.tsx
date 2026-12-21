@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { RpcInvocationData } from 'livekit-client';
+import type { RpcInvocationData } from 'livekit-client';
 import { AnimatePresence, type MotionProps, motion } from 'motion/react';
 import { useAgent, useSessionContext, useSessionMessages } from '@livekit/components-react';
 import { useRoomContext } from '@livekit/components-react';
@@ -192,17 +192,51 @@ export function AgentSessionView_01({
 
     const handleDeviceCommand = async (data: RpcInvocationData) => {
       try {
-        const cmd = JSON.parse(data.payload);
-        console.log('Received device command:', cmd);
-        if (cmd.action === 'open_link' || cmd.action === 'send_link') {
-          window.open(cmd.target, '_blank');
+        const parsed: unknown = JSON.parse(data.payload);
+        if (!parsed || typeof parsed !== 'object') {
+          return JSON.stringify({ status: 'error', message: 'Invalid command payload.' });
         }
+
+        const cmd = parsed as { action?: unknown; device?: unknown; target?: unknown };
+        const action = typeof cmd.action === 'string' ? cmd.action.trim().toLowerCase() : '';
+        const device = typeof cmd.device === 'string' ? cmd.device.trim().toLowerCase() : 'unknown';
+
+        if (!action) {
+          return JSON.stringify({ status: 'error', message: 'Missing command action.' });
+        }
+
+        if (action === 'open_link' || action === 'send_link') {
+          if (typeof cmd.target !== 'string' || !cmd.target.trim()) {
+            return JSON.stringify({ status: 'error', message: 'Missing target URL.' });
+          }
+
+          let url: URL;
+          try {
+            url = new URL(cmd.target.trim());
+          } catch {
+            return JSON.stringify({ status: 'error', message: 'Invalid target URL.' });
+          }
+
+          if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+            return JSON.stringify({
+              status: 'error',
+              message: 'Only http and https URLs are allowed.',
+            });
+          }
+
+          window.open(url.toString(), '_blank', 'noopener,noreferrer');
+          return JSON.stringify({
+            status: 'ok',
+            message: `Opened link on ${device}.`,
+          });
+        }
+
         return JSON.stringify({
-          status: 'ok',
-          message: `Received command: ${cmd.action} on ${cmd.device}`,
+          status: 'unsupported',
+          message: `The web client cannot perform "${action}" on ${device}.`,
         });
       } catch (err) {
-        console.error(err);
+        console.error('deviceCommand failed:', err);
         return JSON.stringify({ status: 'error', message: String(err) });
       }
     };
