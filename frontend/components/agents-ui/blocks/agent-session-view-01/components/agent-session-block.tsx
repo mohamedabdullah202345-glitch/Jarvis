@@ -252,14 +252,14 @@ export function AgentSessionView_01({
   useEffect(() => {
     if (!room) return;
 
-    const approvedDeviceAuthorizations = approvedDeviceAuthorizations;
-    const consumedDeviceRequestIds = consumedDeviceRequestIds;
+    const approvedDeviceAuthorizations = approvedDeviceAuthorizationsRef.current;
+    const consumedDeviceRequestIds = consumedDeviceRequestIdsRef.current;
 
     const handleDeviceCommand = async (data: RpcInvocationData) => {
       try {
         const parsed = consumeAuthorizedDeviceCommand(
           data.payload,
-          approvedDeviceAuthorizationsRef.current,
+          approvedDeviceAuthorizations,
           {
             room_name: room.name,
             participant_identity: room.localParticipant.identity,
@@ -322,7 +322,7 @@ export function AgentSessionView_01({
       }
 
       if (
-        consumedDeviceRequestIdsRef.current.has(request.request_id) ||
+        consumedDeviceRequestIds.has(request.request_id) ||
         pendingDeviceResolverRef.current !== null
       ) {
         return JSON.stringify({
@@ -338,7 +338,7 @@ export function AgentSessionView_01({
         });
       }
 
-      consumedDeviceRequestIdsRef.current.add(request.request_id);
+      consumedDeviceRequestIds.add(request.request_id);
 
       if (
         request.participant_identity !== room.localParticipant.identity ||
@@ -384,7 +384,7 @@ export function AgentSessionView_01({
           toast.warning('Device confirmation expired', { description: 'Nothing was executed.' });
           return JSON.stringify({ ...response, status: 'expired', approved: false });
         }
-        approvedDeviceAuthorizationsRef.current.set(request.request_id, {
+        approvedDeviceAuthorizations.set(request.request_id, {
           ...request,
           caller_identity: data.callerIdentity,
         });
@@ -461,8 +461,8 @@ Choose OK to approve or Cancel to reject. This request expires in 60 seconds.`
 
     return () => {
       pendingDeviceResolverRef.current = null;
-      approvedDeviceAuthorizationsRef.current.clear();
-      consumedDeviceRequestIdsRef.current.clear();
+      approvedDeviceAuthorizations.clear();
+      consumedDeviceRequestIds.clear();
       setPendingDeviceRequest(null);
       room.localParticipant.unregisterRpcMethod?.('deviceCommand');
       room.localParticipant.unregisterRpcMethod?.('confirmDeviceAction');
