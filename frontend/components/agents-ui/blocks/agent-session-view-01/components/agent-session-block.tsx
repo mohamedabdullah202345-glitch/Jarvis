@@ -21,8 +21,9 @@ import {
   type DeviceConfirmationRequest,
   type DeviceConfirmationResponse,
   getDeviceActionLabel,
-  parseDeviceCommandPayload,
+  consumeAuthorizedDeviceCommand,
   parseDeviceConfirmationRequest,
+  type ApprovedDeviceAuthorization,
 } from '@/lib/devices/types';
 import { cn } from '@/lib/shadcn/utils';
 import { TileLayout } from './tile-view';
@@ -203,6 +204,9 @@ export function AgentSessionView_01({
     null
   );
   const consumedDeviceRequestIdsRef = useRef<Set<string>>(new Set());
+  const approvedDeviceAuthorizationsRef = useRef<Map<string, ApprovedDeviceAuthorization>>(
+    new Map()
+  );
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { state: agentState } = useAgent();
   const connectionState = useConnectionState();
@@ -216,6 +220,8 @@ export function AgentSessionView_01({
       const request = pendingDeviceRequest;
       const resolver = pendingDeviceResolverRef.current;
       pendingDeviceResolverRef.current = null;
+      approvedDeviceAuthorizationsRef.current.clear();
+      consumedDeviceRequestIdsRef.current.clear();
       setPendingDeviceRequest(null);
 
       if (!request || !resolver) return;
@@ -250,16 +256,18 @@ export function AgentSessionView_01({
 
     const handleDeviceCommand = async (data: RpcInvocationData) => {
       try {
-        const parsed = parseDeviceCommandPayload(data.payload);
-        if (!parsed.ok) {
-          const isUnsupported = parsed.message.includes('cannot perform');
-          if (!isUnsupported) {
-            toast.error('Device action rejected', { description: parsed.message });
+        const parsed = consumeAuthorizedDeviceCommand(
+          data.payload,
+          approvedDeviceAuthorizationsRef.current,
+          {
+            room_name: room.name,
+            participant_identity: room.localParticipant.identity,
+            caller_identity: data.callerIdentity,
           }
-          return JSON.stringify({
-            status: isUnsupported ? 'unsupported' : 'error',
-            message: parsed.message,
-          });
+        );
+        if (!parsed.ok) {
+          toast.error('Device action rejected', { description: parsed.message });
+          return JSON.stringify({ status: 'rejected', message: parsed.message });
         }
 
         const { action, device, target } = parsed.command;
@@ -333,7 +341,9 @@ export function AgentSessionView_01({
 
       if (
         request.participant_identity !== room.localParticipant.identity ||
-        request.room_name !== room.name
+        request.room_name !== room.name ||
+        typeof data.callerIdentity !== 'string' ||
+        !data.callerIdentity
       ) {
         return JSON.stringify({
           request_id: request.request_id,
@@ -367,6 +377,17 @@ export function AgentSessionView_01({
         pendingDeviceResolverRef.current = resolve;
         setPendingDeviceRequest(request);
       });
+
+      if (response.status === 'approved') {
+        if (Date.now() / 1000 >= request.expires_at) {
+          toast.warning('Device confirmation expired', { description: 'Nothing was executed.' });
+          return JSON.stringify({ ...response, status: 'expired', approved: false });
+        }
+        approvedDeviceAuthorizationsRef.current.set(request.request_id, {
+          ...request,
+          caller_identity: data.callerIdentity,
+        });
+      }
 
       return JSON.stringify(response);
     };
