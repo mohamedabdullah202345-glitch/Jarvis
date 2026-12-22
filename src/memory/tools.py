@@ -62,7 +62,12 @@ async def remember_fact(
         await require_memory_approval(
             ctx,
             operation="remember_fact",
-            details={"content": content, "category": category, "key": key, "tags": tags},
+            details={
+                "content": content,
+                "category": category,
+                "key": key,
+                "tags": tags,
+            },
         )
         record = await asyncio.to_thread(
             store.create,
