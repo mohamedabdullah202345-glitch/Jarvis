@@ -19,11 +19,11 @@ import {
 import { DeviceConfirmationDialog } from '@/components/devices/device-confirmation-dialog';
 import {
   type ApprovedDeviceAuthorization,
+  type DeviceConfirmationRequest,
+  type DeviceConfirmationResponse,
   consumeAuthorizedDeviceCommand,
   getDeviceActionLabel,
   parseDeviceConfirmationRequest,
-  type DeviceConfirmationRequest,
-  type DeviceConfirmationResponse,
 } from '@/lib/devices/types';
 import { cn } from '@/lib/shadcn/utils';
 import { TileLayout } from './tile-view';
@@ -257,15 +257,11 @@ export function AgentSessionView_01({
 
     const handleDeviceCommand = async (data: RpcInvocationData) => {
       try {
-        const parsed = consumeAuthorizedDeviceCommand(
-          data.payload,
-          approvedDeviceAuthorizations,
-          {
-            room_name: room.name,
-            participant_identity: room.localParticipant.identity,
-            caller_identity: data.callerIdentity,
-          }
-        );
+        const parsed = consumeAuthorizedDeviceCommand(data.payload, approvedDeviceAuthorizations, {
+          room_name: room.name,
+          participant_identity: room.localParticipant.identity,
+          caller_identity: data.callerIdentity,
+        });
         if (!parsed.ok) {
           toast.error('Device action rejected', { description: parsed.message });
           return JSON.stringify({ status: 'rejected', message: parsed.message });
