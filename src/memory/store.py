@@ -122,12 +122,20 @@ class SQLiteMemoryStore:
 
     def _init_db(self) -> None:
         try:
+            parent_existed = self.db_path.parent.exists()
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
-            # Memory can contain personal information. On POSIX, make the
-            # directory private and pre-create the database with owner-only
-            # permissions before SQLite opens it (including existing files).
+            # Never change permissions on an existing user directory: it may
+            # contain unrelated files. Newly-created storage directories are
+            # private; an existing POSIX directory must already be private.
             if os.name == "posix":
-                os.chmod(self.db_path.parent, 0o700)
+                if parent_existed:
+                    directory_mode = self.db_path.parent.stat().st_mode & 0o777
+                    if directory_mode & 0o077:
+                        raise MemoryStoreError(
+                            "Memory directory must not be accessible by group or others."
+                        )
+                else:
+                    os.chmod(self.db_path.parent, 0o700)
                 fd = os.open(
                     self.db_path,
                     os.O_CREAT | os.O_RDWR,
