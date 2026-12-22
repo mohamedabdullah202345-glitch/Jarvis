@@ -17,8 +17,10 @@ from livekit.plugins import ai_coustics, google
 
 from browser.controller import BrowserController
 from config import DEFAULT_AGENT_NAME, JarvisConfig, missing_required_env_vars
-from context import JarvisUserData, MemoryProvider, create_session_userdata
+from context import JarvisUserData, create_session_userdata
+from memory import MemoryStoreError, SQLiteMemoryStore
 from persona import STARTUP_GREETING_INSTRUCTIONS, build_instructions
+from projects import ProjectLimits, ProjectManager
 from tool_registry import build_tools
 
 logger = logging.getLogger("agent")
@@ -45,6 +47,34 @@ def _log_prewarm_done(task: asyncio.Task[None]) -> None:
         )
         return
     logger.debug("browser prewarm finished: %s", task.get_name())
+
+
+def _create_memory_store(config: JarvisConfig) -> SQLiteMemoryStore | None:
+    if not config.memory.enabled:
+        return None
+    try:
+        return SQLiteMemoryStore(
+            config.memory.db_path,
+            max_content_chars=config.memory.max_content_chars,
+            context_max_items=config.memory.context_max_items,
+        )
+    except MemoryStoreError:
+        logger.warning("persistent memory failed to initialize", exc_info=True)
+        return None
+
+
+def _create_project_manager(config: JarvisConfig) -> ProjectManager | None:
+    if not config.projects.enabled:
+        return None
+    limits = ProjectLimits(
+        max_files_listed=config.projects.max_files_listed,
+        max_file_bytes=config.projects.max_file_bytes,
+        max_read_lines=config.projects.max_read_lines,
+        max_search_matches=config.projects.max_search_matches,
+        max_search_files_scanned=config.projects.max_search_files_scanned,
+        max_summary_files=config.projects.max_summary_files,
+    )
+    return ProjectManager(roots=config.projects.roots, limits=limits)
 
 
 class Assistant(Agent):
@@ -101,8 +131,11 @@ async def my_agent(ctx: JobContext):
     ctx.add_shutdown_callback(_cancel_prewarm)
     ctx.add_shutdown_callback(browser.aclose)
 
-    # Memory is intentionally not implemented in Milestone 2.
-    memory: MemoryProvider | None = None
+    # M3: Persistent SQLite memory (implements MemoryProvider).
+    memory = _create_memory_store(config)
+    if memory is not None:
+        ctx.add_shutdown_callback(memory.aclose)
+
     extra_context: str | None = None
     if memory is not None:
         try:
@@ -110,13 +143,17 @@ async def my_agent(ctx: JobContext):
         except Exception:
             logger.warning("memory context lookup failed", exc_info=True)
 
+    # M4: Read-only project understanding over explicitly authorized roots.
+    projects = _create_project_manager(config)
+
     session = AgentSession[JarvisUserData](
         userdata=create_session_userdata(
             browser=browser,
             config=config,
             memory=memory,
+            projects=projects,
         ),
-        # Browsing is naturally multi-step: open, inspect, type, submit.
+        # Browsing and project inspection are naturally multi-step.
         max_tool_steps=config.agent.max_tool_steps,
         turn_handling=TurnHandlingOptions(
             turn_detection=inference.TurnDetector(),

@@ -138,6 +138,77 @@ class AgentConfig:
         )
 
 
+DEFAULT_MEMORY_DB_PATH = "~/.jarvis/memory.db"
+
+
+def parse_paths(name: str) -> tuple[str, ...]:
+    """Parse a comma- or os.pathsep-separated list of directory paths."""
+    raw = os.getenv(name, "")
+    if not raw.strip():
+        return ()
+    parts: list[str] = []
+    for chunk in raw.split(os.pathsep):
+        for item in chunk.split(","):
+            cleaned = item.strip()
+            if cleaned:
+                parts.append(cleaned)
+    return tuple(parts)
+
+
+@dataclass(frozen=True)
+class MemoryConfig:
+    """Settings for the persistent SQLite memory subsystem (M3)."""
+
+    enabled: bool = True
+    db_path: str = DEFAULT_MEMORY_DB_PATH
+    max_content_chars: int = 1000
+    context_max_items: int = 15
+
+    @classmethod
+    def from_env(cls) -> MemoryConfig:
+        return cls(
+            enabled=parse_bool("JARVIS_MEMORY_ENABLED", True),
+            db_path=parse_str("JARVIS_MEMORY_DB_PATH", DEFAULT_MEMORY_DB_PATH),
+            max_content_chars=parse_int("JARVIS_MEMORY_MAX_CHARS", 1000, minimum=50),
+            context_max_items=parse_int("JARVIS_MEMORY_CONTEXT_ITEMS", 15, minimum=1),
+        )
+
+
+@dataclass(frozen=True)
+class ProjectConfig:
+    """Settings for read-only project understanding (M4)."""
+
+    enabled: bool = True
+    roots: tuple[str, ...] = ()
+    max_files_listed: int = 120
+    max_file_bytes: int = 512_000
+    max_read_lines: int = 150
+    max_search_matches: int = 30
+    max_search_files_scanned: int = 500
+    max_summary_files: int = 2000
+
+    @classmethod
+    def from_env(cls) -> ProjectConfig:
+        return cls(
+            enabled=parse_bool("JARVIS_PROJECTS_ENABLED", True),
+            roots=parse_paths("JARVIS_PROJECT_ROOTS"),
+            max_files_listed=parse_int("JARVIS_PROJECT_MAX_FILES", 120, minimum=10),
+            max_file_bytes=parse_int(
+                "JARVIS_PROJECT_MAX_FILE_BYTES", 512_000, minimum=1024
+            ),
+            max_read_lines=parse_int("JARVIS_PROJECT_MAX_READ_LINES", 150, minimum=10),
+            max_search_matches=parse_int(
+                "JARVIS_PROJECT_MAX_SEARCH_MATCHES", 30, minimum=1
+            ),
+            max_search_files_scanned=parse_int(
+                "JARVIS_PROJECT_MAX_SEARCH_FILES", 500, minimum=10
+            ),
+            max_summary_files=parse_int(
+                "JARVIS_PROJECT_MAX_SUMMARY_FILES", 2000, minimum=50
+            ),
+        )
+
+
 @dataclass(frozen=True)
 class JarvisConfig:
     """Top-level configuration bundle for a Jarvis session."""
@@ -145,6 +216,8 @@ class JarvisConfig:
     model: ModelConfig = field(default_factory=ModelConfig)
     agent: AgentConfig = field(default_factory=AgentConfig)
     browser: BrowserSettings = field(default_factory=BrowserSettings)
+    memory: MemoryConfig = field(default_factory=MemoryConfig)
+    projects: ProjectConfig = field(default_factory=ProjectConfig)
 
     @classmethod
     def from_env(cls) -> JarvisConfig:
@@ -152,6 +225,8 @@ class JarvisConfig:
             model=ModelConfig.from_env(),
             agent=AgentConfig.from_env(),
             browser=BrowserSettings.from_env(),
+            memory=MemoryConfig.from_env(),
+            projects=ProjectConfig.from_env(),
         )
 
 
@@ -168,15 +243,19 @@ def missing_required_env_vars(
 __all__ = [
     "DEFAULT_AGENT_NAME",
     "DEFAULT_LANGUAGE",
+    "DEFAULT_MEMORY_DB_PATH",
     "DEFAULT_MODEL",
     "DEFAULT_VOICE",
     "REQUIRED_ENV_VARS",
     "AgentConfig",
     "JarvisConfig",
+    "MemoryConfig",
     "ModelConfig",
+    "ProjectConfig",
     "missing_required_env_vars",
     "parse_bool",
     "parse_float",
     "parse_int",
+    "parse_paths",
     "parse_str",
 ]

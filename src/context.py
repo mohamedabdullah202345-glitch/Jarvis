@@ -1,9 +1,4 @@
-"""Session userdata and future-ready extension seams for Jarvis.
-
-Memory is intentionally NOT implemented in Milestone 2. ``MemoryProvider`` is a
-typed protocol seam only so future milestones can attach a memory backend
-without changing ``Assistant`` or existing browser tools.
-"""
+"""Session userdata linking browser, config, memory, and read-only projects."""
 
 from __future__ import annotations
 
@@ -14,10 +9,11 @@ from browser.controller import BrowserController, BrowserUserData
 
 if TYPE_CHECKING:
     from config import JarvisConfig
+    from projects.reader import ProjectManager
 
 
 class MemoryProvider(Protocol):
-    """Reserved interface for future persistent memory integration."""
+    """Interface for persistent memory backends integrated with Jarvis sessions."""
 
     async def get_context(self) -> str:
         """Return optional context text to append to session instructions."""
@@ -29,21 +25,28 @@ class JarvisUserData(BrowserUserData):
     """Per-session state shared with all tools via ``RunContext``.
 
     Subclasses ``BrowserUserData`` so every existing browser tool continues to
-    work unchanged while core tools can also access ``config`` and the optional
-    ``memory`` seam.
+    work unchanged while core, memory, and project tools access their respective
+    services independently.
     """
 
     config: JarvisConfig | None = None
     memory: MemoryProvider | None = None
+    projects: ProjectManager | None = None
 
 
 def create_session_userdata(
     browser: BrowserController,
     config: JarvisConfig,
     memory: MemoryProvider | None = None,
+    projects: ProjectManager | None = None,
 ) -> JarvisUserData:
     """Build the per-session userdata object."""
-    return JarvisUserData(browser=browser, config=config, memory=memory)
+    return JarvisUserData(
+        browser=browser,
+        config=config,
+        memory=memory,
+        projects=projects,
+    )
 
 
 __all__ = ["JarvisUserData", "MemoryProvider", "create_session_userdata"]

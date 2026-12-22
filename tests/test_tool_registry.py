@@ -7,7 +7,7 @@ import pytest
 from livekit.agents.llm import ToolError
 
 from browser.controller import BrowserController, BrowserUserData
-from config import JarvisConfig
+from config import JarvisConfig, MemoryConfig, ProjectConfig
 from context import create_session_userdata
 from tool_registry import build_tools, execute_device_command
 from tools import _execute_search
@@ -30,7 +30,30 @@ def test_build_tools_registers_expected_tool_set() -> None:
         "scroll",
         "confirm_browser_action",
         "control_device",
+        "remember_fact",
+        "recall_memories",
+        "list_memories",
+        "update_memory",
+        "forget_memory",
+        "list_authorized_projects",
+        "summarize_project",
+        "list_project_files",
+        "read_project_file",
+        "search_project_code",
     ]
+
+
+def test_build_tools_respects_feature_flags() -> None:
+    config = JarvisConfig(
+        memory=MemoryConfig(enabled=False),
+        projects=ProjectConfig(enabled=False),
+    )
+    tools = build_tools(config)
+    names = [getattr(tool, "info", None).name for tool in tools]
+    assert "remember_fact" not in names
+    assert "read_project_file" not in names
+    assert "search_web" in names
+    assert "control_device" in names
 
 
 def test_jarvis_userdata_is_compatible_with_browser_userdata() -> None:
