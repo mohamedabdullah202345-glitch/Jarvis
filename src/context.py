@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import asyncio
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
 
 from browser.controller import BrowserController, BrowserUserData
@@ -32,6 +33,7 @@ class JarvisUserData(BrowserUserData):
     config: JarvisConfig | None = None
     memory: MemoryProvider | None = None
     projects: ProjectManager | None = None
+    memory_approval_lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
 
 
 def create_session_userdata(

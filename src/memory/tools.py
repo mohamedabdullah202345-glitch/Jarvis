@@ -9,7 +9,8 @@ from typing import Any
 from livekit.agents import RunContext, function_tool
 from livekit.agents.llm import ToolError
 
-from .safety import MemorySafetyError
+from .approval import require_memory_approval
+from .safety import MemorySafetyError, assert_safe_for_memory
 from .store import MemoryRecord, MemoryStoreError, SQLiteMemoryStore
 
 logger = logging.getLogger("jarvis.memory")
@@ -52,6 +53,17 @@ async def remember_fact(
     """
     store = _require_store(ctx)
     try:
+        assert_safe_for_memory(content)
+        if key:
+            assert_safe_for_memory(key)
+        if tags:
+            assert_safe_for_memory(tags)
+        ctx.disallow_interruptions()
+        await require_memory_approval(
+            ctx,
+            operation="remember_fact",
+            details={"content": content, "category": category, "key": key, "tags": tags},
+        )
         record = await asyncio.to_thread(
             store.create,
             content,
@@ -152,6 +164,27 @@ async def update_memory(
     """
     store = _require_store(ctx)
     try:
+        existing = await asyncio.to_thread(store.get, memory_id)
+        if existing is None:
+            raise ToolError(f"No memory found with ID {memory_id}.")
+        if content is not None:
+            assert_safe_for_memory(content)
+        if tags is not None:
+            assert_safe_for_memory(tags)
+        ctx.disallow_interruptions()
+        await require_memory_approval(
+            ctx,
+            operation="update_memory",
+            details={
+                "memory_id": memory_id,
+                "current": {
+                    "content": existing.content,
+                    "category": existing.category,
+                    "tags": list(existing.tags),
+                },
+                "proposed": {"content": content, "category": category, "tags": tags},
+            },
+        )
         record = await asyncio.to_thread(
             store.update,
             memory_id,
@@ -178,6 +211,21 @@ async def forget_memory(
     """
     store = _require_store(ctx)
     try:
+        existing = await asyncio.to_thread(store.get, memory_id)
+        if existing is None:
+            return f"No memory found with ID {memory_id}."
+        ctx.disallow_interruptions()
+        await require_memory_approval(
+            ctx,
+            operation="forget_memory",
+            details={
+                "memory_id": memory_id,
+                "content": existing.content,
+                "category": existing.category,
+                "key": existing.key,
+                "tags": list(existing.tags),
+            },
+        )
         deleted = await asyncio.to_thread(store.delete, memory_id)
     except MemoryStoreError as exc:
         raise ToolError(str(exc)) from exc

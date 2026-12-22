@@ -123,7 +123,7 @@ Pair the agent with a prebuilt frontend starter, or add telephony:
 
 For more options, see the [frontend guide](https://docs.livekit.io/frontends/).
 
-This project includes the React starter in [`frontend/`](frontend/), already connected to this agent. The Python agent registers as `my-agent`, and `frontend/.env.local` sets `AGENT_NAME=my-agent` so the app dispatches to it.
+This project includes the React starter in [`frontend/`](frontend/), already connected to this agent. The Python agent registers as `my-agent` by default. Set `JARVIS_AGENT_NAME` and the matching frontend `AGENT_NAME` to use a different name.
 
 ```console
 cd frontend
@@ -172,7 +172,7 @@ Safety is enforced in code, not just in the prompt:
 
 Jarvis can store user-approved facts in a local SQLite database. Memory is enabled by default and uses `~/.jarvis/memory.db`; set `JARVIS_MEMORY_DB_PATH` to choose another location. On POSIX systems, the storage directory must be private (owner-only); Jarvis will not loosen or silently change permissions on an existing directory. Disable the feature with `JARVIS_MEMORY_ENABLED=0`.
 
-Memory tools support saving, searching, listing, updating, and deleting entries. The agent is instructed to ask for a separate affirmative user response before any write, update, or deletion. This approval is currently enforced by the conversational/tool policy; it is not yet backed by a separate trusted frontend confirmation control.
+Memory tools support saving, searching, listing, updating, and deleting entries. Every write, update, and deletion now pauses for a browser confirmation dialog in the connected Jarvis web client. The backend binds the response to a fresh one-time request challenge and exact operation details, rejects mismatched or late responses, and fails closed if the client is missing or ambiguous. Only one memory change can await approval per session.
 
 ## Read-only project inspection (M4)
 
@@ -192,12 +192,9 @@ To check a change turn by turn without a live session, use the [agent debugger](
 
 To debug a running agent, open it in the [Agent Console](https://docs.livekit.io/testing/agent-console/). It shows events, tool calls, and model timing as you talk to the agent. To stream logs from a deployed agent, run `lk agent logs`.
 
-## Using this template for your own project
+## Jarvis repository setup
 
-After you create your own project from this template:
-
-- **Commit `uv.lock`.** The template doesn't track it, but your project should, for reproducible builds. If you deploy to LiveKit Cloud, commit `livekit.toml` too.
-- **Add repository secrets.** Add `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` as [repository secrets](https://docs.github.com/en/actions/how-tos/writing-workflows/choosing-what-your-workflow-does/using-secrets-in-github-actions) so the simulations can run in CI.
+This repository is already the configured Jarvis project, not an untouched starter template. Keep `uv.lock` committed so local and CI installs resolve the same dependency versions. Copy `.env.example` to `.env.local` and add your own LiveKit and Google credentials; never commit `.env.local`. For deployment or cloud simulations, configure the required repository secrets separately.
 
 ## Deploying to production
 

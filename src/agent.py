@@ -16,7 +16,7 @@ from livekit.agents import (
 from livekit.plugins import ai_coustics, google
 
 from browser.controller import BrowserController
-from config import DEFAULT_AGENT_NAME, JarvisConfig, missing_required_env_vars
+from config import AgentConfig, JarvisConfig, missing_required_env_vars
 from context import JarvisUserData, create_session_userdata
 from memory import MemoryStoreError, SQLiteMemoryStore
 from persona import STARTUP_GREETING_INSTRUCTIONS, build_instructions
@@ -100,7 +100,7 @@ class Assistant(Agent):
 server = AgentServer()
 
 
-@server.rtc_session(agent_name=DEFAULT_AGENT_NAME)
+@server.rtc_session(agent_name=AgentConfig.from_env().name)
 async def my_agent(ctx: JobContext):
     config = JarvisConfig.from_env()
     _configure_logging(config.agent.log_level)
