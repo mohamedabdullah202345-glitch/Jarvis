@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import os
 import stat
 from collections import Counter
@@ -129,7 +130,7 @@ def _read_authorized_file(root: Path, relative_path: Path, max_bytes: int) -> by
         finally:
             os.close(file_fd)
     except OSError as exc:
-        if exc.errno in {getattr(os, "ELOOP", 40), 20}:
+        if exc.errno in {errno.ELOOP, errno.ENOTDIR}:
             raise ProjectPolicyError("Symbolic links are not allowed in project reads.") from exc
         raise
     finally:
@@ -275,6 +276,8 @@ class ProjectManager:
                 relative,
                 self.limits.max_file_bytes,
             )
+        except ProjectPolicyError:
+            raise
         except OSError as exc:
             raise ProjectError(f'Could not read "{path}": {exc}') from exc
 
@@ -351,14 +354,13 @@ class ProjectManager:
                 if not is_supported_text_file(file_path):
                     continue
                 try:
-                    if file_path.stat().st_size > self.limits.max_file_bytes:
-                        continue
-                    # Re-check resolved path to prevent symlink escape.
-                    resolved = file_path.resolve()
-                    if not resolved.is_relative_to(proj.root):
-                        continue
-                    raw = resolved.read_bytes()
-                except OSError:
+                    relative = file_path.relative_to(proj.root)
+                    raw = _read_authorized_file(
+                        proj.root,
+                        relative,
+                        self.limits.max_file_bytes,
+                    )
+                except (OSError, ProjectError, ProjectPolicyError):
                     continue
 
                 if _is_binary_bytes(raw[:4096]):
