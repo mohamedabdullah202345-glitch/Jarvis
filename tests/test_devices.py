@@ -171,6 +171,8 @@ def test_validate_rejects_invalid_copy_text_and_extra_args() -> None:
         )
     with pytest.raises(DevicePolicyError, match="Unknown device"):
         validate_device_request(device="fridge", action="copy_text", target="milk")
+    with pytest.raises(DevicePolicyError, match="Unknown device"):
+        validate_device_request(device="both", action="copy_text", target="milk")
     with pytest.raises(DevicePolicyError, match="non-empty target"):
         validate_device_request(device="laptop", action="open_link", target="   ")
 
