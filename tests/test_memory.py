@@ -159,7 +159,6 @@ def test_memory_rejects_existing_shared_directory(tmp_path: Path) -> None:
         SQLiteMemoryStore(directory / "memory.db")
 
 
-
 @pytest.mark.skipif(os.name != "posix", reason="POSIX no-follow file semantics")
 def test_memory_rejects_symlinked_database_path(tmp_path: Path) -> None:
     target = tmp_path / "outside.db"
