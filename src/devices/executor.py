@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
 
@@ -54,6 +55,13 @@ class LiveKitRpcDeviceExecutor:
         timeout_seconds: float,
     ) -> DeviceExecutionResult:
         identity = authorization.participant_identity
+        if time.time() >= authorization.expires_at:
+            return DeviceExecutionResult(
+                status="rejected",
+                message="Device authorization expired before execution. Nothing was executed.",
+                participant_identity=identity,
+            )
+
         room_name = str(getattr(self._room, "name", "") or "").strip()
         if room_name != authorization.room_name:
             return DeviceExecutionResult(
