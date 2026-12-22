@@ -4,10 +4,24 @@ import { type VRM, VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { AudioLipSyncAnalyzer } from './audio-lip-sync';
 import { type AvatarAgentState, type VrmStatusUpdate, isWebGLAvailable } from './types';
 
+export interface VrmLoaderLike {
+  register(callback: (parser: unknown) => unknown): void;
+  load(
+    url: string,
+    onLoad: (gltf: { scene: THREE.Object3D; userData: Record<string, unknown> }) => void,
+    onProgress?: (event: ProgressEvent<EventTarget>) => void,
+    onError?: (error: unknown) => void
+  ): void;
+}
+
 export interface VrmControllerOptions {
   container: HTMLElement;
   modelUrl: string;
   onStatusChange?: (update: VrmStatusUpdate) => void;
+  /** Optional loader factory for custom GLTF loaders or unit tests. */
+  loaderFactory?: () => VrmLoaderLike;
+  /** Optional WebGL renderer factory for testing in headless environments. */
+  rendererFactory?: () => THREE.WebGLRenderer;
 }
 
 const DEFAULT_CAMERA_POSITION = new THREE.Vector3(0, 1.38, 1.65);
@@ -21,6 +35,8 @@ export class VrmAvatarController {
   private readonly container: HTMLElement;
   private readonly modelUrl: string;
   private readonly onStatusChange?: (update: VrmStatusUpdate) => void;
+  private readonly loaderFactory?: () => VrmLoaderLike;
+  private readonly rendererFactory?: () => THREE.WebGLRenderer;
   private readonly abortController = new AbortController();
   private readonly lipSync = new AudioLipSyncAnalyzer();
 
@@ -45,6 +61,8 @@ export class VrmAvatarController {
     this.container = options.container;
     this.modelUrl = options.modelUrl;
     this.onStatusChange = options.onStatusChange;
+    this.loaderFactory = options.loaderFactory;
+    this.rendererFactory = options.rendererFactory;
   }
 
   setAgentState(state: AvatarAgentState): void {
@@ -79,7 +97,7 @@ export class VrmAvatarController {
       return;
     }
 
-    if (!isWebGLAvailable()) {
+    if (!this.rendererFactory && !isWebGLAvailable()) {
       this.emitStatus({
         status: 'error',
         message: 'WebGL is not available in this browser environment.',
@@ -135,11 +153,13 @@ export class VrmAvatarController {
     const width = Math.max(1, this.container.clientWidth);
     const height = Math.max(1, this.container.clientHeight);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-      powerPreference: 'default',
-    });
+    const renderer =
+      this.rendererFactory?.() ??
+      new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'default',
+      });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -182,20 +202,30 @@ export class VrmAvatarController {
       return Promise.reject(new Error('Scene is not initialized.'));
     }
 
-    const loader = new GLTFLoader();
-    loader.register((parser) => new VRMLoaderPlugin(parser));
+    const loader: VrmLoaderLike = this.loaderFactory
+      ? this.loaderFactory()
+      : (new GLTFLoader() as unknown as VrmLoaderLike);
+    loader.register(
+      (parser) => new VRMLoaderPlugin(parser as ConstructorParameters<typeof VRMLoaderPlugin>[0])
+    );
 
     return new Promise((resolve, reject) => {
       loader.load(
         this.modelUrl,
         (gltf) => {
+          const vrm = gltf.userData.vrm as VRM | undefined;
+
           if (this.disposed || !this.scene) {
+            this.disposeLoadedScene(vrm?.scene ?? gltf.scene);
+            if (vrm?.scene && vrm.scene !== gltf.scene) {
+              this.disposeLoadedScene(gltf.scene);
+            }
             resolve();
             return;
           }
 
-          const vrm = gltf.userData.vrm as VRM | undefined;
           if (!vrm) {
+            this.disposeLoadedScene(gltf.scene);
             reject(new Error('Loaded file does not contain a valid VRM model.'));
             return;
           }
@@ -215,6 +245,10 @@ export class VrmAvatarController {
         },
         undefined,
         (err) => {
+          if (this.disposed) {
+            resolve();
+            return;
+          }
           reject(err instanceof Error ? err : new Error('Failed to load VRM asset.'));
         }
       );
@@ -308,9 +342,9 @@ export class VrmAvatarController {
     const blinkValue = this.computeBlink(delta);
     this.trySetExpression(expressions, 'blink', blinkValue);
 
-    // 3. Audio-driven lip-sync
+    // 3. Audio-driven lip-sync (strictly follows actual audio energy; returns to neutral on silence)
     const lip = this.lipSync.sample(delta);
-    const activeSpeech = this.agentState === 'speaking' ? Math.max(lip.openness, 0.08) : 0;
+    const activeSpeech = this.agentState === 'speaking' ? lip.openness : 0;
     const aaValue = Math.min(1, activeSpeech * (1 - lip.roundness * 0.35));
     const ohValue = Math.min(1, activeSpeech * lip.roundness * 0.75);
 
@@ -382,6 +416,14 @@ export class VrmAvatarController {
     }
   }
 
+  private disposeLoadedScene(target: THREE.Object3D): void {
+    try {
+      VRMUtils.deepDispose(target);
+    } catch {
+      // Fallback cleanup if deepDispose fails on a partial scene.
+    }
+  }
+
   private cleanupScene(): void {
     if (this.rafId !== null) {
       window.cancelAnimationFrame(this.rafId);
@@ -394,11 +436,7 @@ export class VrmAvatarController {
     }
 
     if (this.vrm) {
-      try {
-        VRMUtils.deepDispose(this.vrm.scene);
-      } catch {
-        // Fallback cleanup if deepDispose fails on a partial scene.
-      }
+      this.disposeLoadedScene(this.vrm.scene);
       this.vrm = null;
     }
 

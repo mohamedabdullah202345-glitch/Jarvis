@@ -117,6 +117,13 @@ export class AudioLipSyncAnalyzer {
     this.smoothedRoundness +=
       (rawRoundness - this.smoothedRoundness) * Math.min(1, deltaSeconds * 10);
 
+    if (rawOpenness === 0 && this.smoothedOpenness < 0.005) {
+      this.smoothedOpenness = 0;
+    }
+    if (rawRoundness === 0 && this.smoothedRoundness < 0.005) {
+      this.smoothedRoundness = 0;
+    }
+
     return {
       openness: this.smoothedOpenness,
       roundness: this.smoothedRoundness,
