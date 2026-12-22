@@ -8,6 +8,7 @@ import {
   useTracks,
   useVoiceAssistant,
 } from '@livekit/components-react';
+import { VrmAvatar } from '@/components/avatar/vrm-avatar';
 import { cn } from '@/lib/shadcn/utils';
 import { AudioVisualizer } from './audio-visualizer';
 
@@ -122,7 +123,7 @@ export function TileLayout({
           >
             <AnimatePresence mode="popLayout">
               {!isAvatar && (
-                // Audio Agent
+                // VRM Avatar with automatic AudioVisualizer fallback
                 <motion.div
                   key="agent"
                   layoutId="agent"
@@ -132,33 +133,42 @@ export function TileLayout({
                     ...ANIMATION_TRANSITION,
                     delay: animationDelay,
                   }}
-                  className={cn('relative aspect-square h-[90px]')}
+                  className={cn(
+                    'relative aspect-square',
+                    isChatOpen ? 'h-[90px]' : 'h-[320px] md:h-[420px]'
+                  )}
                 >
-                  <AudioVisualizer
-                    key="audio-visualizer"
-                    initial={{ scale: 1 }}
-                    animate={{ scale: isChatOpen ? 0.2 : 1 }}
-                    transition={{
-                      ...ANIMATION_TRANSITION,
-                      delay: animationDelay,
-                    }}
-                    audioVisualizerType={audioVisualizerType}
-                    audioVisualizerColor={audioVisualizerColor}
-                    audioVisualizerColorShift={audioVisualizerColorShift}
-                    audioVisualizerBarCount={audioVisualizerBarCount}
-                    audioVisualizerRadialBarCount={audioVisualizerRadialBarCount}
-                    audioVisualizerRadialRadius={audioVisualizerRadialRadius}
-                    audioVisualizerGridRowCount={audioVisualizerGridRowCount}
-                    audioVisualizerGridColumnCount={audioVisualizerGridColumnCount}
-                    audioVisualizerWaveLineWidth={audioVisualizerWaveLineWidth}
-                    themeMode={themeMode}
-                    isChatOpen={isChatOpen}
-                    className={cn(
-                      'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2',
-                      'bg-background rounded-[50px] border border-transparent transition-[border,drop-shadow]',
-                      isChatOpen && 'border-input shadow-2xl/10 delay-200'
-                    )}
-                    style={{ color: audioVisualizerColor }}
+                  <VrmAvatar
+                    isCompact={isChatOpen}
+                    className="h-full w-full"
+                    fallback={
+                      <AudioVisualizer
+                        key="audio-visualizer"
+                        initial={{ scale: 1 }}
+                        animate={{ scale: isChatOpen ? 0.2 : 1 }}
+                        transition={{
+                          ...ANIMATION_TRANSITION,
+                          delay: animationDelay,
+                        }}
+                        audioVisualizerType={audioVisualizerType}
+                        audioVisualizerColor={audioVisualizerColor}
+                        audioVisualizerColorShift={audioVisualizerColorShift}
+                        audioVisualizerBarCount={audioVisualizerBarCount}
+                        audioVisualizerRadialBarCount={audioVisualizerRadialBarCount}
+                        audioVisualizerRadialRadius={audioVisualizerRadialRadius}
+                        audioVisualizerGridRowCount={audioVisualizerGridRowCount}
+                        audioVisualizerGridColumnCount={audioVisualizerGridColumnCount}
+                        audioVisualizerWaveLineWidth={audioVisualizerWaveLineWidth}
+                        themeMode={themeMode}
+                        isChatOpen={isChatOpen}
+                        className={cn(
+                          'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2',
+                          'bg-background rounded-[50px] border border-transparent transition-[border,drop-shadow]',
+                          isChatOpen && 'border-input shadow-2xl/10 delay-200'
+                        )}
+                        style={{ color: audioVisualizerColor }}
+                      />
+                    }
                   />
                 </motion.div>
               )}
