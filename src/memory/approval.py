@@ -53,7 +53,7 @@ async def require_memory_approval(
             details, ensure_ascii=False, sort_keys=True, separators=(",", ":")
         )
         fingerprint = hashlib.sha256(
-            f"{request_id}:{challenge}:{operation}:{details_json}".encode("utf-8")
+            f"{request_id}:{challenge}:{operation}:{details_json}".encode()
         ).hexdigest()
         expires_at = time.time() + MEMORY_APPROVAL_TIMEOUT_SECONDS
         payload = json.dumps(
