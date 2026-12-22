@@ -12,6 +12,8 @@ from livekit.agents.llm import ToolError
 from browser.act_tools import ACT_TOOLS
 from browser.read_tools import READ_TOOLS
 from config import JarvisConfig
+from memory.tools import MEMORY_TOOLS
+from projects.tools import PROJECT_TOOLS
 from tools import build_search_web_tool
 
 logger = logging.getLogger("jarvis.tools")
@@ -129,7 +131,12 @@ def build_tools(config: JarvisConfig) -> list[Any]:
     device_tool = build_control_device_tool(
         timeout_seconds=config.agent.rpc_timeout_seconds,
     )
-    return [search_tool, *READ_TOOLS, *ACT_TOOLS, device_tool]
+    tools: list[Any] = [search_tool, *READ_TOOLS, *ACT_TOOLS, device_tool]
+    if config.memory.enabled:
+        tools.extend(MEMORY_TOOLS)
+    if config.projects.enabled:
+        tools.extend(PROJECT_TOOLS)
+    return tools
 
 
 __all__ = [

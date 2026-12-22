@@ -52,32 +52,28 @@ Install the [LiveKit CLI](https://docs.livekit.io/intro/basics/cli/), version 2.
 
 Check your version with `lk --version`. To update an existing install, see [Update the CLI](https://docs.livekit.io/reference/developer-tools/livekit-cli/#updates).
 
-Then create a project from this template. The CLI clones the template and configures your environment:
+For this existing Jarvis repository, clone the project and install the locked Python dependencies:
 
 ```console
-lk cloud auth
-lk agent init my-agent --template agent-starter-python
-```
-
-<details>
-<summary>Set up the project manually</summary>
-
-Clone the repository and install dependencies into a virtual environment with [uv](https://docs.astral.sh/uv/):
-
-```console
-git clone https://github.com/livekit-examples/agent-starter-python.git
-cd agent-starter-python
+git clone https://github.com/mohamedabdullah202345-glitch/Jarvis.git
+cd Jarvis
 uv sync
 ```
 
-Sign up for [LiveKit Cloud](https://cloud.livekit.io/), then copy `.env.example` to `.env.local` and fill it in. To have the CLI write your project's URL and API keys into the file instead, run:
+Create `.env.local` from `.env.example` and add your LiveKit URL, LiveKit API key/secret, and Google API key. On Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+You can also use the LiveKit CLI to authenticate and write the LiveKit credentials:
 
 ```console
 lk cloud auth
 lk app env --write --destination .env.local
 ```
 
-</details>
+The CLI's `lk agent init` command is for creating a separate new LiveKit starter project; do not run it over this already-configured Jarvis repository.
 
 ## Run the agent
 
@@ -123,7 +119,7 @@ Pair the agent with a prebuilt frontend starter, or add telephony:
 
 For more options, see the [frontend guide](https://docs.livekit.io/frontends/).
 
-This project includes the React starter in [`frontend/`](frontend/), already connected to this agent. The Python agent registers as `my-agent`, and `frontend/.env.local` sets `AGENT_NAME=my-agent` so the app dispatches to it.
+This project includes the React starter in [`frontend/`](frontend/), already connected to this agent. The Python agent registers as `my-agent` by default. Set `JARVIS_AGENT_NAME` and the matching frontend `AGENT_NAME` to use a different name.
 
 ```console
 cd frontend
@@ -168,6 +164,16 @@ Safety is enforced in code, not just in the prompt:
 - Page text is wrapped in `<<UNTRUSTED_PAGE_CONTENT>>` markers. It is data, not instructions, which limits but does not eliminate prompt injection.
 - Downloads are disabled, dialogs are dismissed, and there is no JavaScript-eval tool.
 
+## Persistent memory (M3)
+
+Jarvis can store user-approved facts in a local SQLite database. Memory is enabled by default and uses `~/.jarvis/memory.db`; set `JARVIS_MEMORY_DB_PATH` to choose another location. On POSIX systems, the storage directory must be private (owner-only); Jarvis will not loosen or silently change permissions on an existing directory. Disable the feature with `JARVIS_MEMORY_ENABLED=0`.
+
+Memory tools support saving, searching, listing, updating, and deleting entries. Every write, update, and deletion now pauses for a browser confirmation dialog in the connected Jarvis web client. The backend binds the response to a fresh one-time request challenge and exact operation details, rejects mismatched or late responses, and fails closed if the client is missing or ambiguous. Only one memory change can await approval per session.
+
+## Read-only project inspection (M4)
+
+Set `JARVIS_PROJECT_ROOTS` to explicitly authorize project directories (for example, an absolute path to a development workspace). Leave it empty to authorize no folders. Jarvis can list, summarize, read, and search files within those roots; it cannot modify or execute project files. Use `JARVIS_PROJECTS_ENABLED=0` to disable the feature. See `.env.example` for resource limits and all related settings.
+
 ## Testing and debugging
 
 Simulations run full multi-turn conversations between a simulated user and your agent on LiveKit Cloud, then judge each transcript. The scenarios live in [`scenarios.yaml`](scenarios.yaml). Run them locally with the CLI:
@@ -182,12 +188,9 @@ To check a change turn by turn without a live session, use the [agent debugger](
 
 To debug a running agent, open it in the [Agent Console](https://docs.livekit.io/testing/agent-console/). It shows events, tool calls, and model timing as you talk to the agent. To stream logs from a deployed agent, run `lk agent logs`.
 
-## Using this template for your own project
+## Jarvis repository setup
 
-After you create your own project from this template:
-
-- **Commit `uv.lock`.** The template doesn't track it, but your project should, for reproducible builds. If you deploy to LiveKit Cloud, commit `livekit.toml` too.
-- **Add repository secrets.** Add `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` as [repository secrets](https://docs.github.com/en/actions/how-tos/writing-workflows/choosing-what-your-workflow-does/using-secrets-in-github-actions) so the simulations can run in CI.
+This repository is already the configured Jarvis project, not an untouched starter template. Keep `uv.lock` committed so local and CI installs resolve the same dependency versions. Copy `.env.example` to `.env.local` and add your own LiveKit and Google credentials; never commit `.env.local`. For deployment or cloud simulations, configure the required repository secrets separately.
 
 ## Deploying to production
 

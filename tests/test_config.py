@@ -94,10 +94,12 @@ def test_jarvis_config_defaults_and_overrides(monkeypatch: pytest.MonkeyPatch) -
     assert cfg.agent.max_tool_steps == 8
     assert cfg.agent.rpc_timeout_seconds == 8.0
 
+    monkeypatch.setenv("JARVIS_AGENT_NAME", "jarvis-custom")
     monkeypatch.setenv("JARVIS_VOICE", "Charon")
     monkeypatch.setenv("JARVIS_MAX_TOOL_STEPS", "12")
     monkeypatch.setenv("JARVIS_LOG_LEVEL", "debug")
     overridden = JarvisConfig.from_env()
+    assert overridden.agent.name == "jarvis-custom"
     assert overridden.model.voice == "Charon"
     assert overridden.agent.max_tool_steps == 12
     assert overridden.agent.log_level == "DEBUG"

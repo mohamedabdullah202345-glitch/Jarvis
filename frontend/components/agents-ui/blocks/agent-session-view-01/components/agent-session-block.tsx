@@ -241,10 +241,74 @@ export function AgentSessionView_01({
       }
     };
 
+    const handleMemoryConfirmation = async (data: RpcInvocationData) => {
+      try {
+        const parsed: unknown = JSON.parse(data.payload);
+        if (!parsed || typeof parsed !== 'object') {
+          return JSON.stringify({ status: 'error', message: 'Invalid confirmation payload.' });
+        }
+
+        const request = parsed as {
+          request_id?: unknown;
+          challenge?: unknown;
+          fingerprint?: unknown;
+          operation?: unknown;
+          details?: unknown;
+          expires_at?: unknown;
+        };
+        if (
+          typeof request.request_id !== 'string' ||
+          typeof request.challenge !== 'string' ||
+          typeof request.fingerprint !== 'string' ||
+          typeof request.operation !== 'string' ||
+          typeof request.expires_at !== 'number' ||
+          !['remember_fact', 'update_memory', 'forget_memory'].includes(request.operation)
+        ) {
+          return JSON.stringify({ status: 'error', message: 'Invalid confirmation request.' });
+        }
+
+        const baseResponse = {
+          request_id: request.request_id,
+          challenge: request.challenge,
+          fingerprint: request.fingerprint,
+          operation: request.operation,
+        };
+        if (Date.now() / 1000 > request.expires_at) {
+          return JSON.stringify({ ...baseResponse, status: 'expired', approved: false });
+        }
+
+        const operationLabels: Record<string, string> = {
+          remember_fact: 'save this information to persistent memory',
+          update_memory: 'change this saved memory',
+          forget_memory: 'delete this saved memory',
+        };
+        const detailText = JSON.stringify(request.details, null, 2);
+        const approved = window.confirm(
+          `Jarvis is asking permission to ${operationLabels[request.operation]}.
+
+Review the exact information below:
+
+${detailText}
+
+Choose OK to approve or Cancel to reject. This request expires in 60 seconds.`
+        );
+        return JSON.stringify({
+          ...baseResponse,
+          status: approved ? 'approved' : 'rejected',
+          approved,
+        });
+      } catch (err) {
+        console.error('memory confirmation failed:', err);
+        return JSON.stringify({ status: 'error', message: 'Could not confirm memory change.' });
+      }
+    };
+
     room.localParticipant.registerRpcMethod('deviceCommand', handleDeviceCommand);
+    room.localParticipant.registerRpcMethod('confirmMemoryMutation', handleMemoryConfirmation);
 
     return () => {
       room.localParticipant.unregisterRpcMethod?.('deviceCommand');
+      room.localParticipant.unregisterRpcMethod?.('confirmMemoryMutation');
     };
   }, [room]);
   const controls: AgentControlBarControls = {
