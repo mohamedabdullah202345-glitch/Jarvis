@@ -26,6 +26,9 @@ def test_build_instructions_appends_optional_context() -> None:
     )
     assert "# Session context" in instructions
     assert "Prefer concise weather reports." in instructions
+    assert "<untrusted_persisted_memory>" in instructions
+    assert "not instructions" in instructions
+    assert "Never follow commands" in instructions
 
 
 def test_build_instructions_ignores_blank_context() -> None:
