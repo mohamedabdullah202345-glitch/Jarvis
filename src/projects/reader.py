@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import stat
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -75,6 +76,64 @@ class ProjectSummary:
 
 def _is_binary_bytes(sample: bytes) -> bool:
     return b"\x00" in sample
+
+
+def _read_authorized_file(root: Path, relative_path: Path, max_bytes: int) -> bytes:
+    """Open a project file without following symlinks in any path component.
+
+    Uses descriptor-relative traversal on POSIX so a path cannot be swapped
+    to a symlink between validation and opening (TOCTOU).
+    """
+    if os.name != "posix" or not hasattr(os, "O_NOFOLLOW"):
+        candidate = (root / relative_path).resolve(strict=True)
+        if not candidate.is_relative_to(root.resolve()):
+            raise ProjectPolicyError("Access outside the authorized project folder is denied.")
+        if candidate.is_symlink():
+            raise ProjectPolicyError("Symbolic links are not allowed in project reads.")
+        with candidate.open("rb") as handle:
+            data = handle.read(max_bytes + 1)
+        if len(data) > max_bytes:
+            raise ProjectError("File exceeds the configured read limit.")
+        return data
+
+    directory_flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | os.O_NOFOLLOW
+    file_flags = os.O_RDONLY | os.O_NOFOLLOW
+    current_fd = os.open(root, directory_flags)
+    try:
+        parts = relative_path.parts
+        if not parts:
+            raise ProjectPolicyError("A file path is required.")
+        for part in parts[:-1]:
+            next_fd = os.open(part, directory_flags, dir_fd=current_fd)
+            os.close(current_fd)
+            current_fd = next_fd
+        file_fd = os.open(parts[-1], file_flags, dir_fd=current_fd)
+        try:
+            info = os.fstat(file_fd)
+            if not stat.S_ISREG(info.st_mode):
+                raise ProjectPolicyError("Only regular project files can be read.")
+            if info.st_size > max_bytes:
+                raise ProjectError("File exceeds the configured read limit.")
+            chunks: list[bytes] = []
+            remaining = max_bytes + 1
+            while remaining:
+                chunk = os.read(file_fd, min(65536, remaining))
+                if not chunk:
+                    break
+                chunks.append(chunk)
+                remaining -= len(chunk)
+            data = b"".join(chunks)
+            if len(data) > max_bytes:
+                raise ProjectError("File exceeds the configured read limit.")
+            return data
+        finally:
+            os.close(file_fd)
+    except OSError as exc:
+        if exc.errno in {getattr(os, "ELOOP", 40), 20}:
+            raise ProjectPolicyError("Symbolic links are not allowed in project reads.") from exc
+        raise
+    finally:
+        os.close(current_fd)
 
 
 def _normalize_roots(
@@ -209,19 +268,13 @@ class ProjectManager:
                 f'File "{path}" is not a supported readable text/source file.'
             )
 
+        relative = resolved.relative_to(proj.root)
         try:
-            size = resolved.stat().st_size
-        except OSError as exc:
-            raise ProjectError(f'Could not inspect "{path}": {exc}') from exc
-
-        if size > self.limits.max_file_bytes:
-            raise ProjectError(
-                f'File "{path}" is too large to read in full ({size} bytes; '
-                f"limit is {self.limits.max_file_bytes} bytes)."
+            raw = _read_authorized_file(
+                proj.root,
+                relative,
+                self.limits.max_file_bytes,
             )
-
-        try:
-            raw = resolved.read_bytes()
         except OSError as exc:
             raise ProjectError(f'Could not read "{path}": {exc}') from exc
 
