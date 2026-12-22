@@ -220,8 +220,6 @@ export function AgentSessionView_01({
       const request = pendingDeviceRequest;
       const resolver = pendingDeviceResolverRef.current;
       pendingDeviceResolverRef.current = null;
-      approvedDeviceAuthorizationsRef.current.clear();
-      consumedDeviceRequestIdsRef.current.clear();
       setPendingDeviceRequest(null);
 
       if (!request || !resolver) return;
@@ -460,6 +458,8 @@ Choose OK to approve or Cancel to reject. This request expires in 60 seconds.`
 
     return () => {
       pendingDeviceResolverRef.current = null;
+      approvedDeviceAuthorizationsRef.current.clear();
+      consumedDeviceRequestIdsRef.current.clear();
       setPendingDeviceRequest(null);
       room.localParticipant.unregisterRpcMethod?.('deviceCommand');
       room.localParticipant.unregisterRpcMethod?.('confirmDeviceAction');
