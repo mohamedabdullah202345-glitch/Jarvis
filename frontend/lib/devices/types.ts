@@ -27,9 +27,19 @@ export interface DeviceConfirmationResponse {
 }
 
 export interface ValidatedDeviceCommand {
-  device: string;
+  device: 'phone' | 'laptop';
   action: AllowedDeviceAction;
   target: string;
+}
+
+export interface ApprovedDeviceAuthorization extends DeviceConfirmationRequest {
+  caller_identity: string;
+}
+
+export interface DeviceCommandContext {
+  room_name: string;
+  participant_identity: string;
+  caller_identity: string;
 }
 
 export function isAllowedDeviceAction(value: unknown): value is AllowedDeviceAction {
@@ -92,7 +102,7 @@ export function parseDeviceConfirmationRequest(
     typeof req.participant_identity !== 'string' ||
     !req.participant_identity ||
     typeof req.device !== 'string' ||
-    !req.device ||
+    !['phone', 'laptop'].includes(req.device.trim().toLowerCase()) ||
     !isAllowedDeviceAction(req.action) ||
     typeof req.target !== 'string' ||
     !req.target.trim() ||
@@ -143,6 +153,9 @@ export function parseDeviceCommandPayload(
   const cmd = parsed as Record<string, unknown>;
   const action = typeof cmd.action === 'string' ? cmd.action.trim().toLowerCase() : '';
   const device = typeof cmd.device === 'string' ? cmd.device.trim().toLowerCase() : 'unknown';
+  if (device !== 'phone' && device !== 'laptop') {
+    return { ok: false, message: 'Only one explicitly selected device is supported.' };
+  }
 
   if (!action) {
     return { ok: false, message: 'Missing command action.' };
@@ -173,4 +186,100 @@ export function parseDeviceCommandPayload(
   }
 
   return { ok: true, command: { device, action, target } };
+}
+
+
+/**
+ * Validate and consume the one-shot approval on the web client before any side effect.
+ * A command RPC without a matching approval created by the confirmation dialog is rejected.
+ */
+export function consumeAuthorizedDeviceCommand(
+  rawPayload: string,
+  approvals: Map<string, ApprovedDeviceAuthorization>,
+  context: DeviceCommandContext,
+  nowSeconds = Date.now() / 1000
+): { ok: true; command: ValidatedDeviceCommand } | { ok: false; message: string } {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(rawPayload);
+  } catch {
+    return { ok: false, message: 'Invalid authorized device command.' };
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, message: 'Invalid authorized device command.' };
+  }
+
+  const payload = raw as Record<string, unknown>;
+  const expectedKeys = [
+    'action',
+    'authorization_id',
+    'challenge',
+    'device',
+    'expires_at',
+    'fingerprint',
+    'participant_identity',
+    'room_name',
+    'target',
+  ].sort();
+  if (Object.keys(payload).sort().join('|') !== expectedKeys.join('|')) {
+    return { ok: false, message: 'Unexpected or missing authorization fields.' };
+  }
+
+  if (
+    typeof payload.authorization_id !== 'string' ||
+    !payload.authorization_id ||
+    typeof payload.challenge !== 'string' ||
+    !payload.challenge ||
+    typeof payload.fingerprint !== 'string' ||
+    !payload.fingerprint ||
+    typeof payload.room_name !== 'string' ||
+    typeof payload.participant_identity !== 'string' ||
+    typeof payload.expires_at !== 'number' ||
+    !Number.isFinite(payload.expires_at)
+  ) {
+    return { ok: false, message: 'Invalid authorization token.' };
+  }
+
+  const approval = approvals.get(payload.authorization_id);
+  if (!approval) {
+    return { ok: false, message: 'No matching user approval exists. Nothing was executed.' };
+  }
+
+  // Consume before validating the remainder or invoking any browser API: failed attempts
+  // cannot be retried with a modified payload.
+  approvals.delete(payload.authorization_id);
+
+  if (nowSeconds >= approval.expires_at || nowSeconds >= payload.expires_at) {
+    return { ok: false, message: 'Device approval expired. Nothing was executed.' };
+  }
+
+  const parsed = parseDeviceCommandPayload(rawPayload);
+  if (!parsed.ok) return parsed;
+
+  const canonicalTarget = (action: AllowedDeviceAction, target: string): string => {
+    if (action === 'open_link' || action === 'send_link') {
+      return isValidHttpUrl(target)?.toString() ?? '';
+    }
+    return target.trim();
+  };
+
+  if (
+    payload.authorization_id !== approval.request_id ||
+    payload.challenge !== approval.challenge ||
+    payload.fingerprint !== approval.fingerprint ||
+    payload.room_name !== approval.room_name ||
+    payload.participant_identity !== approval.participant_identity ||
+    payload.device !== approval.device ||
+    payload.action !== approval.action ||
+    canonicalTarget(parsed.command.action, parsed.command.target) !==
+      canonicalTarget(approval.action, approval.target) ||
+    payload.expires_at !== approval.expires_at ||
+    context.room_name !== approval.room_name ||
+    context.participant_identity !== approval.participant_identity ||
+    context.caller_identity !== approval.caller_identity
+  ) {
+    return { ok: false, message: 'Device command does not match the approved request.' };
+  }
+
+  return parsed;
 }
