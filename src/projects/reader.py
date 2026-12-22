@@ -86,11 +86,14 @@ def _read_authorized_file(root: Path, relative_path: Path, max_bytes: int) -> by
     to a symlink between validation and opening (TOCTOU).
     """
     if os.name != "posix" or not hasattr(os, "O_NOFOLLOW"):
-        candidate = (root / relative_path).resolve(strict=True)
+        candidate = root
+        for part in relative_path.parts:
+            candidate = candidate / part
+            if candidate.is_symlink():
+                raise ProjectPolicyError("Symbolic links are not allowed in project reads.")
+        candidate = candidate.resolve(strict=True)
         if not candidate.is_relative_to(root.resolve()):
             raise ProjectPolicyError("Access outside the authorized project folder is denied.")
-        if candidate.is_symlink():
-            raise ProjectPolicyError("Symbolic links are not allowed in project reads.")
         with candidate.open("rb") as handle:
             data = handle.read(max_bytes + 1)
         if len(data) > max_bytes:
