@@ -358,6 +358,7 @@ async def test_executor_rejects_session_or_argument_mismatch_and_disconnect() ->
     )
     auth = DeviceAuthorization(
         request_id="r1",
+        challenge="challenge-1",
         fingerprint="f1",
         participant_identity="web-1",
         room_name="room-1",
