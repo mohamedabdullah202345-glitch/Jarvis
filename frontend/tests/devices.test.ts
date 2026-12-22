@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   getDeviceActionLabel,
+  consumeAuthorizedDeviceCommand,
   isAllowedDeviceAction,
   isValidHttpUrl,
   parseDeviceCommandPayload,
@@ -109,5 +110,123 @@ describe('parseDeviceCommandPayload', () => {
       JSON.stringify({ device: 'laptop', action: 'copy_text', target: 'z'.repeat(501) })
     );
     assert.equal(oversizedCopy.ok, false);
+  });
+});
+
+
+describe('client-side one-shot device authorization', () => {
+  const approval = {
+    request_id: 'req-approved-1',
+    challenge: 'challenge-1',
+    fingerprint: 'fingerprint-1',
+    room_name: 'room-1',
+    participant_identity: 'web-client-1',
+    caller_identity: 'jarvis-agent',
+    device: 'laptop' as const,
+    action: 'open_link' as const,
+    target: 'https://example.com',
+    summary: 'Open link on laptop: example.com',
+    expires_at: 200,
+  };
+  const context = {
+    room_name: 'room-1',
+    participant_identity: 'web-client-1',
+    caller_identity: 'jarvis-agent',
+  };
+  const commandPayload = (overrides: Record<string, unknown> = {}) =>
+    JSON.stringify({
+      device: 'laptop',
+      action: 'open_link',
+      target: 'https://example.com/',
+      authorization_id: 'req-approved-1',
+      challenge: 'challenge-1',
+      fingerprint: 'fingerprint-1',
+      room_name: 'room-1',
+      participant_identity: 'web-client-1',
+      expires_at: 200,
+      ...overrides,
+    });
+
+  it('rejects direct deviceCommand RPC calls without a UI approval', () => {
+    const approvals = new Map();
+    const result = consumeAuthorizedDeviceCommand(commandPayload(), approvals, context, 100);
+    assert.equal(result.ok, false);
+  });
+
+  it('rejects mismatched payloads and burns the approval against retries', () => {
+    const approvals = new Map([[approval.request_id, approval]]);
+    const result = consumeAuthorizedDeviceCommand(
+      commandPayload({ target: 'https://attacker.example/' }),
+      approvals,
+      context,
+      100
+    );
+    assert.equal(result.ok, false);
+    assert.equal(approvals.has(approval.request_id), false);
+
+    const retry = consumeAuthorizedDeviceCommand(commandPayload(), approvals, context, 100);
+    assert.equal(retry.ok, false);
+  });
+
+  it('rejects expired approvals', () => {
+    const expired = { ...approval, expires_at: 99 };
+    const approvals = new Map([[expired.request_id, expired]]);
+    const result = consumeAuthorizedDeviceCommand(
+      commandPayload({ expires_at: 99 }),
+      approvals,
+      context,
+      100
+    );
+    assert.equal(result.ok, false);
+    assert.equal(approvals.has(expired.request_id), false);
+  });
+
+  it('rejects a different room, participant, or RPC caller', () => {
+    for (const wrongContext of [
+      { ...context, room_name: 'other-room' },
+      { ...context, participant_identity: 'other-client' },
+      { ...context, caller_identity: 'other-agent' },
+    ]) {
+      const approvals = new Map([[approval.request_id, approval]]);
+      const result = consumeAuthorizedDeviceCommand(
+        commandPayload(),
+        approvals,
+        wrongContext,
+        100
+      );
+      assert.equal(result.ok, false);
+    }
+  });
+
+  it('executes validation successfully once, then rejects replay', () => {
+    const approvals = new Map([[approval.request_id, approval]]);
+    const first = consumeAuthorizedDeviceCommand(commandPayload(), approvals, context, 100);
+    assert.equal(first.ok, true);
+    assert.equal(approvals.has(approval.request_id), false);
+
+    const replay = consumeAuthorizedDeviceCommand(commandPayload(), approvals, context, 100);
+    assert.equal(replay.ok, false);
+  });
+
+  it('rejects unsupported both-device targeting', () => {
+    const payload = {
+      request_id: 'req-both',
+      challenge: 'challenge-both',
+      fingerprint: 'fingerprint-both',
+      room_name: 'room-1',
+      participant_identity: 'web-client-1',
+      device: 'both',
+      action: 'copy_text',
+      target: 'hello',
+      summary: 'Copy text',
+      expires_at: 200,
+    };
+    assert.equal(parseDeviceConfirmationRequest(JSON.stringify(payload)), null);
+    assert.equal(
+      parseDeviceCommandPayload(
+        JSON.stringify({ device: 'both', action: 'copy_text', target: 'hello' })
+      ).ok,
+      false
+    );
   });
 });
