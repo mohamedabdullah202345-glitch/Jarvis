@@ -52,32 +52,28 @@ Install the [LiveKit CLI](https://docs.livekit.io/intro/basics/cli/), version 2.
 
 Check your version with `lk --version`. To update an existing install, see [Update the CLI](https://docs.livekit.io/reference/developer-tools/livekit-cli/#updates).
 
-Then create a project from this template. The CLI clones the template and configures your environment:
+For this existing Jarvis repository, clone the project and install the locked Python dependencies:
 
 ```console
-lk cloud auth
-lk agent init my-agent --template agent-starter-python
-```
-
-<details>
-<summary>Set up the project manually</summary>
-
-Clone the repository and install dependencies into a virtual environment with [uv](https://docs.astral.sh/uv/):
-
-```console
-git clone https://github.com/livekit-examples/agent-starter-python.git
-cd agent-starter-python
+git clone https://github.com/mohamedabdullah202345-glitch/Jarvis.git
+cd Jarvis
 uv sync
 ```
 
-Sign up for [LiveKit Cloud](https://cloud.livekit.io/), then copy `.env.example` to `.env.local` and fill it in. To have the CLI write your project's URL and API keys into the file instead, run:
+Create `.env.local` from `.env.example` and add your LiveKit URL, LiveKit API key/secret, and Google API key. On Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+You can also use the LiveKit CLI to authenticate and write the LiveKit credentials:
 
 ```console
 lk cloud auth
 lk app env --write --destination .env.local
 ```
 
-</details>
+The CLI's `lk agent init` command is for creating a separate new LiveKit starter project; do not run it over this already-configured Jarvis repository.
 
 ## Run the agent
 
