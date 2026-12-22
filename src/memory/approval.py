@@ -33,13 +33,17 @@ async def require_memory_approval(
     if not isinstance(lock, asyncio.Lock):
         raise ToolError("Memory changes require the Jarvis web confirmation UI.")
     if lock.locked():
-        raise ToolError("Another memory change is awaiting confirmation. Finish it first.")
+        raise ToolError(
+            "Another memory change is awaiting confirmation. Finish it first."
+        )
 
     async with lock:
         try:
             room = get_job_context().room
         except Exception as exc:
-            raise ToolError("No active Jarvis session is available for confirmation.") from exc
+            raise ToolError(
+                "No active Jarvis session is available for confirmation."
+            ) from exc
 
         participants = list(room.remote_participants.values())
         if len(participants) != 1:
@@ -78,7 +82,9 @@ async def require_memory_approval(
                 response_timeout=MEMORY_APPROVAL_TIMEOUT_SECONDS,
             )
         except TimeoutError as exc:
-            raise ToolError("Memory confirmation expired. Nothing was changed.") from exc
+            raise ToolError(
+                "Memory confirmation expired. Nothing was changed."
+            ) from exc
         except Exception as exc:
             raise ToolError(
                 "The Jarvis web client could not confirm this memory change. Nothing was changed."
@@ -87,7 +93,9 @@ async def require_memory_approval(
         try:
             response = json.loads(raw_response)
         except (TypeError, json.JSONDecodeError) as exc:
-            raise ToolError("Invalid memory confirmation response. Nothing was changed.") from exc
+            raise ToolError(
+                "Invalid memory confirmation response. Nothing was changed."
+            ) from exc
 
         if (
             not isinstance(response, dict)
@@ -96,7 +104,9 @@ async def require_memory_approval(
             or response.get("fingerprint") != fingerprint
             or response.get("operation") != operation
         ):
-            raise ToolError("Memory confirmation did not match this request. Nothing was changed.")
+            raise ToolError(
+                "Memory confirmation did not match this request. Nothing was changed."
+            )
 
         if response.get("approved") is not True or response.get("status") != "approved":
             raise ToolError("Memory change was declined. Nothing was changed.")
