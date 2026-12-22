@@ -31,7 +31,9 @@ def _context(local: FakeLocalParticipant, *, participant_count: int = 1):
         remote_participants=participants,
         local_participant=local,
     )
-    return SimpleNamespace(userdata=SimpleNamespace(memory_approval_lock=asyncio.Lock())), room
+    return SimpleNamespace(
+        userdata=SimpleNamespace(memory_approval_lock=asyncio.Lock())
+    ), room
 
 
 def _approved(request: dict[str, Any]) -> str:
@@ -63,7 +65,10 @@ async def test_memory_approval_accepts_exact_frontend_response(monkeypatch) -> N
     assert request["operation"] == "remember_fact"
     assert request["details"]["content"] == "Prefers tea"
     assert local.calls[0]["kwargs"]["method"] == approval.MEMORY_APPROVAL_RPC
-    assert local.calls[0]["kwargs"]["response_timeout"] == approval.MEMORY_APPROVAL_TIMEOUT_SECONDS
+    assert (
+        local.calls[0]["kwargs"]["response_timeout"]
+        == approval.MEMORY_APPROVAL_TIMEOUT_SECONDS
+    )
 
 
 async def _return(value: str) -> str:
@@ -88,7 +93,9 @@ async def test_memory_approval_rejects_user_decline(monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_memory_approval_rejects_mismatched_or_replayed_response(monkeypatch) -> None:
+async def test_memory_approval_rejects_mismatched_or_replayed_response(
+    monkeypatch,
+) -> None:
     stale_response: str | None = None
 
     async def replay(request):
