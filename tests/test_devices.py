@@ -394,6 +394,24 @@ async def test_executor_rejects_session_or_argument_mismatch_and_disconnect() ->
     )
     assert res3.status == "error"
 
+    expired_room = _make_room(ok_handler, room_name="room-1", identities=("web-1",))
+    expired_auth = DeviceAuthorization(
+        request_id="expired",
+        challenge="expired-challenge",
+        fingerprint="expired-fingerprint",
+        participant_identity="web-1",
+        room_name="room-1",
+        device="laptop",
+        action="open_link",
+        target="https://example.com",
+        expires_at=0.0,
+    )
+    res4 = await LiveKitRpcDeviceExecutor(expired_room).execute(
+        req, expired_auth, timeout_seconds=2.0
+    )
+    assert res4.status == "rejected"
+    assert expired_room.local_participant.calls == []
+
 
 @pytest.mark.asyncio
 async def test_end_to_end_authorized_flow_and_timeout(
