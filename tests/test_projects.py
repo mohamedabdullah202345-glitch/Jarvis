@@ -185,3 +185,22 @@ def test_empty_and_multiple_authorized_roots(tmp_path: Path) -> None:
 
     entries_a, _ = multi.list_files("alpha")
     assert entries_a == ["a.py"]
+
+
+
+def test_read_file_rejects_symlinked_parent_and_file(tmp_path: Path) -> None:
+    root = _build_sample_project(tmp_path)
+    outside_dir = tmp_path / "outside_dir"
+    outside_dir.mkdir()
+    (outside_dir / "secret.py").write_text("SECRET = True\n", encoding="utf-8")
+    outside_file = tmp_path / "outside.py"
+    outside_file.write_text("OUTSIDE = True\n", encoding="utf-8")
+
+    (root / "linked_dir").symlink_to(outside_dir, target_is_directory=True)
+    (root / "linked_file.py").symlink_to(outside_file)
+
+    manager = ProjectManager(roots=(root,))
+    with pytest.raises(ProjectPolicyError):
+        manager.read_file("linked_dir/secret.py")
+    with pytest.raises(ProjectPolicyError):
+        manager.read_file("linked_file.py")
