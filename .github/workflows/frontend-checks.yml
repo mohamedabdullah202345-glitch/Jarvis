@@ -29,6 +29,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Lint
         run: pnpm lint
+      - name: Show device test formatting diff
+        run: pnpm exec prettier tests/devices.test.ts | diff -u tests/devices.test.ts - || true
       - name: Check formatting
         run: pnpm format:check
       - name: Run frontend tests
