@@ -187,12 +187,7 @@ describe('client-side one-shot device authorization', () => {
       { ...context, caller_identity: 'other-agent' },
     ]) {
       const approvals = new Map([[approval.request_id, approval]]);
-      const result = consumeAuthorizedDeviceCommand(
-        commandPayload(),
-        approvals,
-        wrongContext,
-        100
-      );
+      const result = consumeAuthorizedDeviceCommand(commandPayload(), approvals, wrongContext, 100);
       assert.equal(result.ok, false);
     }
   });
