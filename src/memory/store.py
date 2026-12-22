@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import sqlite3
 import threading
 from dataclasses import dataclass
@@ -122,6 +123,19 @@ class SQLiteMemoryStore:
     def _init_db(self) -> None:
         try:
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
+            # Memory can contain personal information. On POSIX, make the
+            # directory private and pre-create the database with owner-only
+            # permissions before SQLite opens it (including existing files).
+            if os.name == "posix":
+                os.chmod(self.db_path.parent, 0o700)
+                fd = os.open(
+                    self.db_path,
+                    os.O_CREAT | os.O_RDWR,
+                    0o600,
+                )
+                os.close(fd)
+                os.chmod(self.db_path, 0o600)
+
             conn = sqlite3.connect(
                 str(self.db_path),
                 check_same_thread=False,
@@ -132,6 +146,10 @@ class SQLiteMemoryStore:
             conn.execute("PRAGMA foreign_keys=ON")
             conn.executescript(_SCHEMA_SQL)
             conn.commit()
+            if os.name == "posix":
+                # SQLite creates WAL/SHM beside the database. Restrict the
+                # database again after initialization; WAL inherits its mode.
+                os.chmod(self.db_path, 0o600)
             self._conn = conn
         except OSError as exc:
             raise MemoryStoreError(f"Could not create memory directory: {exc}") from exc
