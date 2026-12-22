@@ -55,6 +55,66 @@ export function normalizeAvatarState(state?: string): AvatarAgentState {
 }
 
 /**
+ * Human-readable, neutral label for a normalized avatar state.
+ */
+export function getAvatarStateLabel(state: AvatarAgentState): string {
+  switch (state) {
+    case 'speaking':
+      return 'Speaking';
+    case 'listening':
+      return 'Listening';
+    case 'thinking':
+      return 'Thinking';
+    case 'connecting':
+      return 'Connecting';
+    case 'initializing':
+      return 'Initializing';
+    case 'idle':
+      return 'Ready';
+    default:
+      return 'Disconnected';
+  }
+}
+
+/**
+ * Derive a concise, user-facing connection status message from LiveKit
+ * connection state and normalized agent state.
+ */
+export function getConnectionStatusMessage(
+  connectionState: string | undefined,
+  agentState: AvatarAgentState
+): string {
+  switch (connectionState) {
+    case 'connecting':
+      return 'Connecting to Jarvis…';
+    case 'reconnecting':
+    case 'signalReconnecting':
+      return 'Connection interrupted — reconnecting…';
+    case 'disconnected':
+      return 'Disconnected. Start a call to reconnect.';
+    default:
+      break;
+  }
+
+  switch (agentState) {
+    case 'connecting':
+      return 'Connecting to assistant…';
+    case 'initializing':
+      return 'Preparing voice session…';
+    case 'listening':
+      return 'Listening — speak naturally or open chat.';
+    case 'thinking':
+      return 'Thinking…';
+    case 'speaking':
+      return 'Speaking…';
+    case 'idle':
+      return 'Ready — ask anything when you are.';
+    default:
+      return 'Waiting for assistant…';
+  }
+}
+
+/**
  * Safe check for whether the browser environment appears to support WebGL.
  */
 export function isWebGLAvailable(): boolean {

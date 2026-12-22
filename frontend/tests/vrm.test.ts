@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import * as THREE from 'three';
 import { AudioLipSyncAnalyzer } from '../lib/vrm/audio-lip-sync';
-import { type VrmStatusUpdate, normalizeAvatarState } from '../lib/vrm/types';
+import {
+  type VrmStatusUpdate,
+  getAvatarStateLabel,
+  getConnectionStatusMessage,
+  normalizeAvatarState,
+} from '../lib/vrm/types';
 import { VrmAvatarController, type VrmLoaderLike } from '../lib/vrm/vrm-controller';
 
 const originalFetch = globalThis.fetch;
@@ -112,6 +117,36 @@ describe('normalizeAvatarState', () => {
     assert.equal(normalizeAvatarState(undefined), 'disconnected');
     assert.equal(normalizeAvatarState(''), 'disconnected');
     assert.equal(normalizeAvatarState('something-else'), 'disconnected');
+  });
+});
+
+describe('getAvatarStateLabel', () => {
+  it('returns clear neutral labels for every avatar state', () => {
+    assert.equal(getAvatarStateLabel('speaking'), 'Speaking');
+    assert.equal(getAvatarStateLabel('listening'), 'Listening');
+    assert.equal(getAvatarStateLabel('thinking'), 'Thinking');
+    assert.equal(getAvatarStateLabel('connecting'), 'Connecting');
+    assert.equal(getAvatarStateLabel('initializing'), 'Initializing');
+    assert.equal(getAvatarStateLabel('idle'), 'Ready');
+    assert.equal(getAvatarStateLabel('disconnected'), 'Disconnected');
+  });
+});
+
+describe('getConnectionStatusMessage', () => {
+  it('prioritizes room connection states over agent state', () => {
+    assert.match(getConnectionStatusMessage('connecting', 'idle'), /connecting/i);
+    assert.match(getConnectionStatusMessage('reconnecting', 'listening'), /reconnecting/i);
+    assert.match(getConnectionStatusMessage('signalReconnecting', 'speaking'), /reconnecting/i);
+    assert.match(getConnectionStatusMessage('disconnected', 'idle'), /disconnected/i);
+  });
+
+  it('falls back to agent state messaging when connected', () => {
+    assert.match(getConnectionStatusMessage('connected', 'listening'), /listening/i);
+    assert.match(getConnectionStatusMessage('connected', 'thinking'), /thinking/i);
+    assert.match(getConnectionStatusMessage('connected', 'speaking'), /speaking/i);
+    assert.match(getConnectionStatusMessage('connected', 'initializing'), /preparing/i);
+    assert.match(getConnectionStatusMessage('connected', 'idle'), /ready/i);
+    assert.match(getConnectionStatusMessage(undefined, 'disconnected'), /waiting/i);
   });
 });
 
