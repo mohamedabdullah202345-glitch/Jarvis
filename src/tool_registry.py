@@ -123,7 +123,7 @@ def build_control_device_tool(
         commands are strictly forbidden.
 
         Args:
-            device: Target device label. Must be "phone", "laptop", or "both".
+            device: Target device label. Must be "phone" or "laptop".
             action: Allowlisted action: "open_link", "send_link", or "copy_text".
             target: Validated http/https URL (for open_link/send_link) or bounded plain text (for copy_text).
         """
