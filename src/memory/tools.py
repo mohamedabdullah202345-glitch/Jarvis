@@ -41,9 +41,9 @@ async def remember_fact(
 ) -> str:
     """Store a useful, user-approved fact in persistent memory.
 
-    ONLY call this when the user explicitly asks you to remember something or
-    clearly approves storing it. NEVER store passwords, API keys, tokens,
-    payment details, or other credentials.
+    Only propose a save when the user explicitly asks you to remember something.
+    The backend requires a separate confirmation in the connected Jarvis web UI;
+    a spoken yes or tool call alone is not approval. NEVER store credentials.
 
     Args:
         content: Short, clear statement to remember.
@@ -159,7 +159,8 @@ async def update_memory(
 ) -> str:
     """Update an existing memory by its ID.
 
-    Only update memories with the user's approval. Never store credentials.
+    Only propose updates when the user asks. The backend requires a separate
+    confirmation in the connected Jarvis web UI. Never store credentials.
 
     Args:
         memory_id: Numeric ID of the memory to update.
@@ -209,7 +210,8 @@ async def forget_memory(
     ctx: RunContext[Any],
     memory_id: int,
 ) -> str:
-    """Delete a stored memory by its ID when the user asks to forget it.
+    """Propose deletion only when the user asks to forget the memory. The backend
+    requires a separate confirmation in the connected Jarvis web UI.
 
     Args:
         memory_id: Numeric ID of the memory to delete.
