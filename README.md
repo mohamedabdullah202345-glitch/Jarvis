@@ -16,7 +16,7 @@ The current system includes:
 - Basic LiveKit RPC device command routing (`control_device` ↔ `deviceCommand` in the web client; currently opens validated `http`/`https` links only).
 - [LiveKit Turn Detector](https://docs.livekit.io/agents/logic/turns/turn-detector/), [adaptive interruption handling](https://docs.livekit.io/agents/logic/turns/adaptive-interruption-handling/), preemptive generation, and `ai-coustics` noise cancellation.
 - Session transcripts, traces, and recordings from LiveKit [Agent Observability](https://docs.livekit.io/testing/observability/).
-- [Simulations](https://docs.livekit.io/testing/simulations/) in [`scenarios.yaml`](scenarios.yaml). *(Note: `.github/workflows/simulations.yml` still needs Playwright Chromium installation and `GOOGLE_API_KEY` secret configuration before browser/live scenarios can run in CI.)*
+- [Simulations](https://docs.livekit.io/testing/simulations/) in [`scenarios.yaml`](scenarios.yaml). The GitHub Actions workflow runs only when `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and `GOOGLE_API_KEY` repository secrets are configured; otherwise it skips live inference safely. It installs Playwright Chromium before running scenarios.
 - A `Dockerfile` for [deploying to LiveKit Cloud](https://docs.livekit.io/deploy/agents/).
 
 The starter works with any [custom web or mobile frontend](https://docs.livekit.io/frontends/) or with [telephony](https://docs.livekit.io/telephony/).
@@ -190,7 +190,7 @@ To debug a running agent, open it in the [Agent Console](https://docs.livekit.io
 
 ## Jarvis repository setup
 
-This repository is already the configured Jarvis project, not an untouched starter template. Keep `uv.lock` committed so local and CI installs resolve the same dependency versions. Copy `.env.example` to `.env.local` and add your own LiveKit and Google credentials; never commit `.env.local`. For deployment or cloud simulations, configure the required repository secrets separately.
+This repository is already the configured Jarvis project, not an untouched starter template. Keep `uv.lock` committed so local and CI installs resolve the same dependency versions. Copy `.env.example` to `.env.local` and add your own LiveKit and Google credentials; never commit `.env.local`. To enable cloud simulations in GitHub Actions, add `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and `GOOGLE_API_KEY` as repository secrets. The workflow skips automatically when any are missing.
 
 ## Deploying to production
 
