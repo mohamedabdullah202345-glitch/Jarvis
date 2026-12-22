@@ -25,6 +25,7 @@ class DeviceAuthorization:
     """Immutable proof of a single verified, unconsumed user authorization."""
 
     request_id: str
+    challenge: str
     fingerprint: str
     participant_identity: str
     room_name: str
@@ -132,6 +133,7 @@ def verify_authorization_response(
 
     return DeviceAuthorization(
         request_id=request_id,
+        challenge=challenge,
         fingerprint=fingerprint,
         participant_identity=participant_identity,
         room_name=room_name,
