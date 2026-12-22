@@ -1,6 +1,3 @@
-import { useEffect } from 'react';
-import { RpcInvocationData } from 'livekit-client';
-import { useRoomContext } from '@livekit/components-react';
 import { Button } from '@/components/ui/button';
 
 function WelcomeImage() {

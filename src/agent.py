@@ -1,4 +1,5 @@
 import asyncio
+import contextlib
 import json
 import logging
 import textwrap
@@ -154,6 +155,14 @@ async def my_agent(ctx: JobContext):
         lambda task: logger.debug("browser prewarm finished: %s", task.get_name())
     )
 
+    async def _cancel_prewarm() -> None:
+        if not prewarm_task.done():
+            prewarm_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await prewarm_task
+
+    ctx.add_shutdown_callback(_cancel_prewarm)
+
     session = AgentSession[BrowserUserData](
         userdata=BrowserUserData(browser=browser),
         # Browsing is naturally multi-step: open, inspect, type, submit.
@@ -180,9 +189,13 @@ async def my_agent(ctx: JobContext):
 
     await ctx.connect()
 
-    # Speak first: greet the user before they say anything
+    # Speak first: greet the user in character before they say anything
     await session.generate_reply(
-        instructions="Enthusiastically greet the user and offer to help."
+        instructions=(
+            'Give a brief formal butler greeting such as "Good day, Sir" and offer '
+            'your service without using the exact phrases "How can I help you?" '
+            'or "What can I do for you?".'
+        )
     )
 
 

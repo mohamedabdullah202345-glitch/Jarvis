@@ -53,8 +53,11 @@ export default function RootLayout({ children }: RootLayoutProps) {
       )}
     >
       <head>
-        <title>LiveKit Voice Agent</title>
-        <meta name="description" content="A voice agent built with LiveKit" />
+        <title>Jarvis</title>
+        <meta
+          name="description"
+          content="Jarvis — personal voice AI assistant built with LiveKit"
+        />
       </head>
       <body className="overflow-x-hidden">
         <ThemeProvider
