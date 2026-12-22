@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  getDeviceActionLabel,
   consumeAuthorizedDeviceCommand,
+  getDeviceActionLabel,
   isAllowedDeviceAction,
   isValidHttpUrl,
   parseDeviceCommandPayload,
@@ -112,7 +112,6 @@ describe('parseDeviceCommandPayload', () => {
     assert.equal(oversizedCopy.ok, false);
   });
 });
-
 
 describe('client-side one-shot device authorization', () => {
   const approval = {
