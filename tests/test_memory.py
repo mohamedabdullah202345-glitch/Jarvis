@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+import stat
 from pathlib import Path
 
 import pytest
@@ -136,4 +138,14 @@ def test_store_rejects_secret_on_create_and_update(tmp_path: Path) -> None:
         store.update(rec.id, content="token: abcdef1234567890")
 
     assert store.get(rec.id).content == "Prefers dark mode"
+    store.close()
+
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits are not portable")
+def test_memory_database_and_directory_are_private(tmp_path: Path) -> None:
+    directory = tmp_path / "private-memory"
+    store = SQLiteMemoryStore(directory / "memory.db")
+    assert stat.S_IMODE(directory.stat().st_mode) == 0o700
+    assert stat.S_IMODE((directory / "memory.db").stat().st_mode) == 0o600
     store.close()
