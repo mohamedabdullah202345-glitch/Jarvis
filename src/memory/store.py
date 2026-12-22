@@ -6,6 +6,7 @@ import asyncio
 import logging
 import os
 import sqlite3
+import stat
 import threading
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -136,13 +137,19 @@ class SQLiteMemoryStore:
                         )
                 else:
                     os.chmod(self.db_path.parent, 0o700)
-                fd = os.open(
-                    self.db_path,
-                    os.O_CREAT | os.O_RDWR,
-                    0o600,
-                )
-                os.close(fd)
-                os.chmod(self.db_path, 0o600)
+                flags = os.O_CREAT | os.O_RDWR
+                if hasattr(os, "O_NOFOLLOW"):
+                    flags |= os.O_NOFOLLOW
+                fd = os.open(self.db_path, flags, 0o600)
+                try:
+                    file_stat = os.fstat(fd)
+                    if not stat.S_ISREG(file_stat.st_mode) or file_stat.st_nlink > 1:
+                        raise MemoryStoreError(
+                            "Memory database must be a regular file without hard links."
+                        )
+                    os.fchmod(fd, 0o600)
+                finally:
+                    os.close(fd)
 
             conn = sqlite3.connect(
                 str(self.db_path),
@@ -154,10 +161,9 @@ class SQLiteMemoryStore:
             conn.execute("PRAGMA foreign_keys=ON")
             conn.executescript(_SCHEMA_SQL)
             conn.commit()
-            if os.name == "posix":
-                # SQLite creates WAL/SHM beside the database. Restrict the
-                # database again after initialization; WAL inherits its mode.
-                os.chmod(self.db_path, 0o600)
+            # SQLite creates WAL/SHM beside the database. The containing
+            # directory is owner-only, so sidecar files remain inaccessible
+            # to other local users even while SQLite manages their modes.
             self._conn = conn
         except OSError as exc:
             raise MemoryStoreError(f"Could not create memory directory: {exc}") from exc

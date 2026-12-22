@@ -157,3 +157,30 @@ def test_memory_rejects_existing_shared_directory(tmp_path: Path) -> None:
     directory.chmod(0o755)
     with pytest.raises(MemoryStoreError, match="must not be accessible"):
         SQLiteMemoryStore(directory / "memory.db")
+
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX no-follow file semantics")
+def test_memory_rejects_symlinked_database_path(tmp_path: Path) -> None:
+    target = tmp_path / "outside.db"
+    target.write_bytes(b"not a Jarvis database")
+    link = tmp_path / "memory.db"
+    link.symlink_to(target)
+
+    with pytest.raises(MemoryStoreError, match="Could not create memory directory"):
+        SQLiteMemoryStore(link)
+
+    assert target.read_bytes() == b"not a Jarvis database"
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX hard-link semantics")
+def test_memory_rejects_hard_linked_database_path(tmp_path: Path) -> None:
+    target = tmp_path / "outside.db"
+    target.write_bytes(b"unrelated file")
+    link = tmp_path / "memory.db"
+    os.link(target, link)
+
+    with pytest.raises(MemoryStoreError, match="regular file without hard links"):
+        SQLiteMemoryStore(link)
+
+    assert target.read_bytes() == b"unrelated file"
