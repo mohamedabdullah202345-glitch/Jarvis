@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
 
-ALLOWED_DEVICES = frozenset({"phone", "laptop", "both"})
+ALLOWED_DEVICES = frozenset({"phone", "laptop"})
 ALLOWED_DEVICE_ACTIONS = frozenset({"open_link", "send_link", "copy_text"})
 
 MAX_URL_LENGTH = 2048
