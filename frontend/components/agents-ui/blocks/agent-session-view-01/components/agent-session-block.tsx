@@ -1,10 +1,15 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import type { RpcInvocationData } from 'livekit-client';
+import { ConnectionState, type RpcInvocationData } from 'livekit-client';
 import { AnimatePresence, type MotionProps, motion } from 'motion/react';
-import { useAgent, useSessionContext, useSessionMessages } from '@livekit/components-react';
-import { useRoomContext } from '@livekit/components-react';
+import {
+  useAgent,
+  useConnectionState,
+  useRoomContext,
+  useSessionContext,
+  useSessionMessages,
+} from '@livekit/components-react';
 import { AgentChatTranscript } from '@/components/agents-ui/agent-chat-transcript';
 import {
   AgentControlBar,
@@ -185,7 +190,11 @@ export function AgentSessionView_01({
   const [isChatOpen, setIsChatOpen] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { state: agentState } = useAgent();
+  const connectionState = useConnectionState();
   const room = useRoomContext();
+  const isReconnecting =
+    connectionState === ConnectionState.Reconnecting ||
+    connectionState === ConnectionState.SignalReconnecting;
 
   useEffect(() => {
     if (!room) return;
@@ -335,6 +344,23 @@ Choose OK to approve or Cancel to reject. This request expires in 60 seconds.`
       {...props}
     >
       <Fade top className="absolute inset-x-4 top-0 z-10 h-40" />
+      <AnimatePresence>
+        {isReconnecting && (
+          <motion.div
+            key="reconnecting-banner"
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="pointer-events-none fixed inset-x-0 top-14 z-[55] flex justify-center px-4 md:top-16"
+          >
+            <span className="text-foreground bg-background/90 border-border rounded-full border px-3 py-1 font-mono text-[11px] font-medium tracking-wide backdrop-blur-sm">
+              Connection interrupted &mdash; reconnecting&hellip;
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
       {/* transcript */}
       <AnimatePresence>
         {isChatOpen && (

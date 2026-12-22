@@ -135,7 +135,7 @@ export function TileLayout({
                   }}
                   className={cn(
                     'relative aspect-square',
-                    isChatOpen ? 'h-[90px]' : 'h-[320px] md:h-[420px]'
+                    isChatOpen ? 'h-[90px]' : 'h-[260px] sm:h-[320px] md:h-[400px]'
                   )}
                 >
                   <VrmAvatar

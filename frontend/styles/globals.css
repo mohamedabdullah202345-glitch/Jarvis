@@ -123,4 +123,9 @@
   body {
     @apply bg-background text-foreground;
   }
+  button:focus-visible,
+  a:focus-visible,
+  [role='button']:focus-visible {
+    @apply ring-ring ring-offset-background ring-2 ring-offset-2 outline-none;
+  }
 }

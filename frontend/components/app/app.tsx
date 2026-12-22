@@ -41,7 +41,7 @@ export function App({ tokenServerId, tokenEndpoint, agentName, isVideoInputSuppo
   return (
     <AgentSessionProvider session={session}>
       <AppSetup />
-      <main className="grid h-svh grid-cols-1 place-content-center">
+      <main id="main-content" className="grid h-svh grid-cols-1 place-content-center">
         <ViewController isVideoInputSupported={isVideoInputSupported} />
       </main>
       <StartAudioButton label="Start Audio" />
