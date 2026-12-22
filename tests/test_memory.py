@@ -148,3 +148,12 @@ def test_memory_database_and_directory_are_private(tmp_path: Path) -> None:
     assert stat.S_IMODE(directory.stat().st_mode) == 0o700
     assert stat.S_IMODE((directory / "memory.db").stat().st_mode) == 0o600
     store.close()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits are not portable")
+def test_memory_rejects_existing_shared_directory(tmp_path: Path) -> None:
+    directory = tmp_path / "shared-memory"
+    directory.mkdir(mode=0o755)
+    directory.chmod(0o755)
+    with pytest.raises(MemoryStoreError, match="must not be accessible"):
+        SQLiteMemoryStore(directory / "memory.db")
