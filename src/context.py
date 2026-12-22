@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
 
 from browser.controller import BrowserController, BrowserUserData
+from devices.authorization import DeviceAuthorizationStore
 
 if TYPE_CHECKING:
     from config import JarvisConfig
@@ -34,6 +35,10 @@ class JarvisUserData(BrowserUserData):
     memory: MemoryProvider | None = None
     projects: ProjectManager | None = None
     memory_approval_lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
+    device_approval_lock: asyncio.Lock = field(default_factory=asyncio.Lock, repr=False)
+    device_auth_store: DeviceAuthorizationStore = field(
+        default_factory=DeviceAuthorizationStore, repr=False
+    )
 
 
 def create_session_userdata(

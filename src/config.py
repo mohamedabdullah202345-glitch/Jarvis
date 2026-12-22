@@ -210,6 +210,27 @@ class ProjectConfig:
 
 
 @dataclass(frozen=True)
+class DeviceConfig:
+    """Settings for authorized, allowlisted device control (M7)."""
+
+    enabled: bool = True
+    approval_timeout_seconds: float = 60.0
+    execution_timeout_seconds: float = 8.0
+
+    @classmethod
+    def from_env(cls) -> DeviceConfig:
+        return cls(
+            enabled=parse_bool("JARVIS_DEVICE_CONTROL_ENABLED", True),
+            approval_timeout_seconds=parse_float(
+                "JARVIS_DEVICE_APPROVAL_TIMEOUT_SECONDS", 60.0, minimum=5.0
+            ),
+            execution_timeout_seconds=parse_float(
+                "JARVIS_DEVICE_EXECUTION_TIMEOUT_SECONDS", 8.0, minimum=1.0
+            ),
+        )
+
+
+@dataclass(frozen=True)
 class JarvisConfig:
     """Top-level configuration bundle for a Jarvis session."""
 
@@ -218,6 +239,7 @@ class JarvisConfig:
     browser: BrowserSettings = field(default_factory=BrowserSettings)
     memory: MemoryConfig = field(default_factory=MemoryConfig)
     projects: ProjectConfig = field(default_factory=ProjectConfig)
+    devices: DeviceConfig = field(default_factory=DeviceConfig)
 
     @classmethod
     def from_env(cls) -> JarvisConfig:
@@ -227,6 +249,7 @@ class JarvisConfig:
             browser=BrowserSettings.from_env(),
             memory=MemoryConfig.from_env(),
             projects=ProjectConfig.from_env(),
+            devices=DeviceConfig.from_env(),
         )
 
 
@@ -248,6 +271,7 @@ __all__ = [
     "DEFAULT_VOICE",
     "REQUIRED_ENV_VARS",
     "AgentConfig",
+    "DeviceConfig",
     "JarvisConfig",
     "MemoryConfig",
     "ModelConfig",

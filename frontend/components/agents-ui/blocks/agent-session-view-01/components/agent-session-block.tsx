@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ConnectionState, type RpcInvocationData } from 'livekit-client';
 import { AnimatePresence, type MotionProps, motion } from 'motion/react';
+import { toast } from 'sonner';
 import {
   useAgent,
   useConnectionState,
@@ -15,6 +16,15 @@ import {
   AgentControlBar,
   type AgentControlBarControls,
 } from '@/components/agents-ui/agent-control-bar';
+import { DeviceConfirmationDialog } from '@/components/devices/device-confirmation-dialog';
+import {
+  type ApprovedDeviceAuthorization,
+  type DeviceConfirmationRequest,
+  type DeviceConfirmationResponse,
+  consumeAuthorizedDeviceCommand,
+  getDeviceActionLabel,
+  parseDeviceConfirmationRequest,
+} from '@/lib/devices/types';
 import { cn } from '@/lib/shadcn/utils';
 import { TileLayout } from './tile-view';
 
@@ -188,6 +198,15 @@ export function AgentSessionView_01({
   const session = useSessionContext();
   const { messages } = useSessionMessages(session);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [pendingDeviceRequest, setPendingDeviceRequest] =
+    useState<DeviceConfirmationRequest | null>(null);
+  const pendingDeviceResolverRef = useRef<((response: DeviceConfirmationResponse) => void) | null>(
+    null
+  );
+  const consumedDeviceRequestIdsRef = useRef<Set<string>>(new Set());
+  const approvedDeviceAuthorizationsRef = useRef<Map<string, ApprovedDeviceAuthorization>>(
+    new Map()
+  );
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const { state: agentState } = useAgent();
   const connectionState = useConnectionState();
@@ -196,47 +215,86 @@ export function AgentSessionView_01({
     connectionState === ConnectionState.Reconnecting ||
     connectionState === ConnectionState.SignalReconnecting;
 
+  const resolvePendingDeviceRequest = useCallback(
+    (status: 'approved' | 'rejected' | 'expired') => {
+      const request = pendingDeviceRequest;
+      const resolver = pendingDeviceResolverRef.current;
+      pendingDeviceResolverRef.current = null;
+      setPendingDeviceRequest(null);
+
+      if (!request || !resolver) return;
+
+      if (status === 'rejected') {
+        toast.info('Device action cancelled', {
+          description: getDeviceActionLabel(request.action),
+        });
+      } else if (status === 'expired') {
+        toast.warning('Device confirmation expired', {
+          description: 'Nothing was executed.',
+        });
+      }
+
+      resolver({
+        request_id: request.request_id,
+        challenge: request.challenge,
+        fingerprint: request.fingerprint,
+        room_name: request.room_name,
+        participant_identity: request.participant_identity,
+        device: request.device,
+        action: request.action,
+        status,
+        approved: status === 'approved',
+      });
+    },
+    [pendingDeviceRequest]
+  );
+
   useEffect(() => {
     if (!room) return;
 
+    const approvedDeviceAuthorizations = approvedDeviceAuthorizationsRef.current;
+    const consumedDeviceRequestIds = consumedDeviceRequestIdsRef.current;
+
     const handleDeviceCommand = async (data: RpcInvocationData) => {
       try {
-        const parsed: unknown = JSON.parse(data.payload);
-        if (!parsed || typeof parsed !== 'object') {
-          return JSON.stringify({ status: 'error', message: 'Invalid command payload.' });
+        const parsed = consumeAuthorizedDeviceCommand(data.payload, approvedDeviceAuthorizations, {
+          room_name: room.name,
+          participant_identity: room.localParticipant.identity,
+          caller_identity: data.callerIdentity,
+        });
+        if (!parsed.ok) {
+          toast.error('Device action rejected', { description: parsed.message });
+          return JSON.stringify({ status: 'rejected', message: parsed.message });
         }
 
-        const cmd = parsed as { action?: unknown; device?: unknown; target?: unknown };
-        const action = typeof cmd.action === 'string' ? cmd.action.trim().toLowerCase() : '';
-        const device = typeof cmd.device === 'string' ? cmd.device.trim().toLowerCase() : 'unknown';
-
-        if (!action) {
-          return JSON.stringify({ status: 'error', message: 'Missing command action.' });
-        }
+        const { action, device, target } = parsed.command;
 
         if (action === 'open_link' || action === 'send_link') {
-          if (typeof cmd.target !== 'string' || !cmd.target.trim()) {
-            return JSON.stringify({ status: 'error', message: 'Missing target URL.' });
-          }
-
-          let url: URL;
-          try {
-            url = new URL(cmd.target.trim());
-          } catch {
-            return JSON.stringify({ status: 'error', message: 'Invalid target URL.' });
-          }
-
-          if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-            return JSON.stringify({
-              status: 'error',
-              message: 'Only http and https URLs are allowed.',
-            });
-          }
-
-          window.open(url.toString(), '_blank', 'noopener,noreferrer');
+          window.open(target, '_blank', 'noopener,noreferrer');
+          toast.success('Opened link', { description: target });
           return JSON.stringify({
             status: 'ok',
             message: `Opened link on ${device}.`,
+          });
+        }
+
+        if (action === 'copy_text') {
+          if (!navigator.clipboard?.writeText) {
+            toast.warning('Clipboard unavailable', {
+              description: 'Your browser does not allow clipboard writes here.',
+            });
+            return JSON.stringify({
+              status: 'unsupported',
+              message: 'Clipboard API is unavailable in this browser context.',
+            });
+          }
+          await navigator.clipboard.writeText(target);
+          toast.success('Copied text to clipboard', {
+            description: target.length > 60 ? `${target.slice(0, 57)}…` : target,
+          });
+          return JSON.stringify({
+            status: 'ok',
+            message: `Copied text to clipboard on ${device}.`,
           });
         }
 
@@ -246,8 +304,89 @@ export function AgentSessionView_01({
         });
       } catch (err) {
         console.error('deviceCommand failed:', err);
-        return JSON.stringify({ status: 'error', message: String(err) });
+        toast.error('Device action failed', {
+          description: err instanceof Error ? err.message : 'Unexpected client error.',
+        });
+        return JSON.stringify({ status: 'error', message: 'Device action failed.' });
       }
+    };
+
+    const handleDeviceConfirmation = async (data: RpcInvocationData) => {
+      const request = parseDeviceConfirmationRequest(data.payload);
+      if (!request) {
+        return JSON.stringify({ status: 'error', message: 'Invalid confirmation request.' });
+      }
+
+      if (
+        consumedDeviceRequestIds.has(request.request_id) ||
+        pendingDeviceResolverRef.current !== null
+      ) {
+        return JSON.stringify({
+          request_id: request.request_id,
+          challenge: request.challenge,
+          fingerprint: request.fingerprint,
+          room_name: request.room_name,
+          participant_identity: request.participant_identity,
+          device: request.device,
+          action: request.action,
+          status: 'rejected',
+          approved: false,
+        });
+      }
+
+      consumedDeviceRequestIds.add(request.request_id);
+
+      if (
+        request.participant_identity !== room.localParticipant.identity ||
+        request.room_name !== room.name ||
+        typeof data.callerIdentity !== 'string' ||
+        !data.callerIdentity
+      ) {
+        return JSON.stringify({
+          request_id: request.request_id,
+          challenge: request.challenge,
+          fingerprint: request.fingerprint,
+          room_name: request.room_name,
+          participant_identity: request.participant_identity,
+          device: request.device,
+          action: request.action,
+          status: 'rejected',
+          approved: false,
+        });
+      }
+
+      if (Date.now() / 1000 > request.expires_at) {
+        toast.warning('Device confirmation expired', { description: 'Nothing was executed.' });
+        return JSON.stringify({
+          request_id: request.request_id,
+          challenge: request.challenge,
+          fingerprint: request.fingerprint,
+          room_name: request.room_name,
+          participant_identity: request.participant_identity,
+          device: request.device,
+          action: request.action,
+          status: 'expired',
+          approved: false,
+        });
+      }
+
+      const response = await new Promise<DeviceConfirmationResponse>((resolve) => {
+        pendingDeviceResolverRef.current = resolve;
+        setPendingDeviceRequest(request);
+      });
+
+      if (response.status === 'approved') {
+        if (Date.now() / 1000 >= request.expires_at) {
+          toast.warning('Device confirmation expired', { description: 'Nothing was executed.' });
+          return JSON.stringify({ ...response, status: 'expired', approved: false });
+        }
+        approvedDeviceAuthorizations.set(request.request_id, {
+          ...request,
+          caller_identity: data.callerIdentity,
+        });
+      }
+
+      return JSON.stringify(response);
     };
 
     const handleMemoryConfirmation = async (data: RpcInvocationData) => {
@@ -313,10 +452,16 @@ Choose OK to approve or Cancel to reject. This request expires in 60 seconds.`
     };
 
     room.localParticipant.registerRpcMethod('deviceCommand', handleDeviceCommand);
+    room.localParticipant.registerRpcMethod('confirmDeviceAction', handleDeviceConfirmation);
     room.localParticipant.registerRpcMethod('confirmMemoryMutation', handleMemoryConfirmation);
 
     return () => {
+      pendingDeviceResolverRef.current = null;
+      approvedDeviceAuthorizations.clear();
+      consumedDeviceRequestIds.clear();
+      setPendingDeviceRequest(null);
       room.localParticipant.unregisterRpcMethod?.('deviceCommand');
+      room.localParticipant.unregisterRpcMethod?.('confirmDeviceAction');
       room.localParticipant.unregisterRpcMethod?.('confirmMemoryMutation');
     };
   }, [room]);
@@ -422,6 +567,12 @@ Choose OK to approve or Cancel to reject. This request expires in 60 seconds.`
           />
         </div>
       </motion.div>
+      <DeviceConfirmationDialog
+        request={pendingDeviceRequest}
+        onApprove={() => resolvePendingDeviceRequest('approved')}
+        onCancel={() => resolvePendingDeviceRequest('rejected')}
+        onExpire={() => resolvePendingDeviceRequest('expired')}
+      />
     </section>
   );
 }
