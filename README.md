@@ -168,6 +168,16 @@ Safety is enforced in code, not just in the prompt:
 - Page text is wrapped in `<<UNTRUSTED_PAGE_CONTENT>>` markers. It is data, not instructions, which limits but does not eliminate prompt injection.
 - Downloads are disabled, dialogs are dismissed, and there is no JavaScript-eval tool.
 
+## Persistent memory (M3)
+
+Jarvis can store user-approved facts in a local SQLite database. Memory is enabled by default and uses `~/.jarvis/memory.db`; set `JARVIS_MEMORY_DB_PATH` to choose another location. On POSIX systems, the storage directory must be private (owner-only); Jarvis will not loosen or silently change permissions on an existing directory. Disable the feature with `JARVIS_MEMORY_ENABLED=0`.
+
+Memory tools support saving, searching, listing, updating, and deleting entries. The agent is instructed to ask for a separate affirmative user response before any write, update, or deletion. This approval is currently enforced by the conversational/tool policy; it is not yet backed by a separate trusted frontend confirmation control.
+
+## Read-only project inspection (M4)
+
+Set `JARVIS_PROJECT_ROOTS` to explicitly authorize project directories (for example, an absolute path to a development workspace). Leave it empty to authorize no folders. Jarvis can list, summarize, read, and search files within those roots; it cannot modify or execute project files. Use `JARVIS_PROJECTS_ENABLED=0` to disable the feature. See `.env.example` for resource limits and all related settings.
+
 ## Testing and debugging
 
 Simulations run full multi-turn conversations between a simulated user and your agent on LiveKit Cloud, then judge each transcript. The scenarios live in [`scenarios.yaml`](scenarios.yaml). Run them locally with the CLI:
