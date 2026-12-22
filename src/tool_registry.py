@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import json
+import asyncio
 import logging
 from typing import Any
 
@@ -12,14 +12,24 @@ from livekit.agents.llm import ToolError
 from browser.act_tools import ACT_TOOLS
 from browser.read_tools import READ_TOOLS
 from config import JarvisConfig
+from devices import (
+    ALLOWED_DEVICE_ACTIONS,
+    ALLOWED_DEVICES,
+    DEVICE_APPROVAL_RPC,
+    DEVICE_RPC_METHOD,
+    DeviceAuthorizationError,
+    DeviceAuthorizationStore,
+    DeviceExecutor,
+    DevicePolicyError,
+    LiveKitRpcDeviceExecutor,
+    request_device_authorization,
+    validate_device_request,
+)
 from memory.tools import MEMORY_TOOLS
 from projects.tools import PROJECT_TOOLS
 from tools import build_search_web_tool
 
 logger = logging.getLogger("jarvis.tools")
-
-ALLOWED_DEVICES = frozenset({"phone", "laptop", "both"})
-DEVICE_RPC_METHOD = "deviceCommand"
 
 
 async def execute_device_command(
@@ -27,21 +37,27 @@ async def execute_device_command(
     device: str,
     action: str,
     target: str | None = None,
+    extra_args: dict[str, Any] | None = None,
     timeout_seconds: float = 8.0,
+    approval_timeout_seconds: float = 60.0,
+    lock: asyncio.Lock | None = None,
+    store: DeviceAuthorizationStore | None = None,
+    executor: DeviceExecutor | None = None,
 ) -> str:
-    """Validate and dispatch a ``deviceCommand`` RPC to connected participants."""
-    normalized_device = (device or "").strip().lower()
-    if normalized_device not in ALLOWED_DEVICES:
-        allowed = ", ".join(sorted(ALLOWED_DEVICES))
-        raise ToolError(f'Unknown device "{device}". Choose one of: {allowed}.')
+    """Validate, authorize via one-shot confirmation, and execute a device action.
 
-    normalized_action = (action or "").strip().lower()
-    if not normalized_action:
-        raise ToolError("No device action was provided.")
-
-    normalized_target = (
-        target.strip() if isinstance(target, str) and target.strip() else None
-    )
+    Fails closed when validation, session resolution, authorization, or
+    execution fails. Never allows arbitrary shell or command execution.
+    """
+    try:
+        validated = validate_device_request(
+            device=device,
+            action=action,
+            target=target,
+            extra_args=extra_args,
+        )
+    except DevicePolicyError as exc:
+        raise ToolError(str(exc)) from exc
 
     try:
         room = get_job_context().room
@@ -51,72 +67,86 @@ async def execute_device_command(
         )
         raise ToolError("No device connection is currently available.") from exc
 
-    remote_participants = list(room.remote_participants.values())
-    if not remote_participants:
-        return "No device is currently connected."
-
-    payload = json.dumps(
-        {
-            "device": normalized_device,
-            "action": normalized_action,
-            "target": normalized_target,
-        }
+    approval_lock = lock if isinstance(lock, asyncio.Lock) else asyncio.Lock()
+    auth_store = (
+        store
+        if isinstance(store, DeviceAuthorizationStore)
+        else DeviceAuthorizationStore()
     )
 
-    results: list[str] = []
-    for participant in remote_participants:
-        identity = getattr(participant, "identity", "unknown")
-        try:
-            response = await room.local_participant.perform_rpc(
-                destination_identity=identity,
-                method=DEVICE_RPC_METHOD,
-                payload=payload,
-                response_timeout=timeout_seconds,
-            )
-            results.append(f"{identity}: {response}")
-        except TimeoutError:
-            logger.warning(
-                "deviceCommand RPC timed out after %.1fs for %s",
-                timeout_seconds,
-                identity,
-            )
-            results.append(f"{identity}: timed out")
-        except Exception as exc:
-            logger.warning(
-                "deviceCommand RPC failed for %s: %s",
-                identity,
-                exc,
-                exc_info=True,
-            )
-            results.append(f"{identity}: failed ({type(exc).__name__}: {exc})")
+    try:
+        authorization = await request_device_authorization(
+            room=room,
+            request=validated,
+            lock=approval_lock,
+            store=auth_store,
+            timeout_seconds=approval_timeout_seconds,
+        )
+    except DeviceAuthorizationError as exc:
+        raise ToolError(str(exc)) from exc
 
-    if not results:
-        return "Could not reach any device."
-    return " | ".join(results)
+    device_executor = executor or LiveKitRpcDeviceExecutor(room)
+    result = await device_executor.execute(
+        validated,
+        authorization,
+        timeout_seconds=timeout_seconds,
+    )
+    if result.status == "ok":
+        return f"{result.participant_identity}: {result.message}"
+    if result.status == "unsupported":
+        return f"{result.participant_identity}: unsupported ({result.message})"
+    raise ToolError(
+        f"{result.participant_identity}: {result.status} ({result.message})"
+    )
 
 
-def build_control_device_tool(*, timeout_seconds: float = 8.0):
-    """Build the ``control_device`` tool bound to the configured RPC timeout."""
+def build_control_device_tool(
+    *,
+    enabled: bool = True,
+    timeout_seconds: float = 8.0,
+    approval_timeout_seconds: float = 60.0,
+):
+    """Build the ``control_device`` tool bound to M7 authorization & timeouts."""
 
     @function_tool()
     async def control_device(
-        context: RunContext,
+        context: RunContext[Any],
         device: str,
         action: str,
         target: str | None = None,
     ) -> str:
-        """Send a command to control the user's phone or laptop.
+        """Request an allowlisted, user-confirmed action on the connected web client.
+
+        Only "open_link", "send_link", and "copy_text" are allowed. Every call
+        requires explicit approval in the connected Jarvis web UI; spoken
+        agreement alone is never authorization. Arbitrary shell or terminal
+        commands are strictly forbidden.
 
         Args:
-            device: Which device to control. Must be "phone", "laptop", or "both".
-            action: What to do. Examples: "open_app", "open_folder", "open_program", "send_link", "open_link".
-            target: The name of the app, folder, program, or the link/content to send.
+            device: Target device label. Must be "phone", "laptop", or "both".
+            action: Allowlisted action: "open_link", "send_link", or "copy_text".
+            target: Validated http/https URL (for open_link/send_link) or bounded plain text (for copy_text).
         """
+        if not enabled:
+            raise ToolError("Device control is disabled for this session.")
+
+        userdata = getattr(context, "userdata", None)
+        lock = getattr(userdata, "device_approval_lock", None)
+        store = getattr(userdata, "device_auth_store", None)
+        if not isinstance(lock, asyncio.Lock) or not isinstance(
+            store, DeviceAuthorizationStore
+        ):
+            raise ToolError("Device control requires the Jarvis web confirmation UI.")
+
+        context.disallow_interruptions()
         return await execute_device_command(
             device=device,
             action=action,
             target=target,
             timeout_seconds=timeout_seconds,
+            approval_timeout_seconds=approval_timeout_seconds,
+            lock=lock,
+            store=store,
         )
 
     return control_device
@@ -129,7 +159,9 @@ def build_tools(config: JarvisConfig) -> list[Any]:
         timeout_seconds=config.agent.search_timeout_seconds,
     )
     device_tool = build_control_device_tool(
-        timeout_seconds=config.agent.rpc_timeout_seconds,
+        enabled=config.devices.enabled,
+        timeout_seconds=config.devices.execution_timeout_seconds,
+        approval_timeout_seconds=config.devices.approval_timeout_seconds,
     )
     tools: list[Any] = [search_tool, *READ_TOOLS, *ACT_TOOLS, device_tool]
     if config.memory.enabled:
@@ -141,6 +173,8 @@ def build_tools(config: JarvisConfig) -> list[Any]:
 
 __all__ = [
     "ALLOWED_DEVICES",
+    "ALLOWED_DEVICE_ACTIONS",
+    "DEVICE_APPROVAL_RPC",
     "DEVICE_RPC_METHOD",
     "build_control_device_tool",
     "build_tools",

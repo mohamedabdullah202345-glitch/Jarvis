@@ -13,7 +13,7 @@ The current system includes:
   - Requires `GOOGLE_API_KEY` alongside your LiveKit credentials (see [`.env.example`](.env.example)).
 - Web search via DuckDuckGo (`search_web` in [`src/tools.py`](src/tools.py)).
 - Safe headless Chromium browser automation via Playwright ([`src/browser/`](src/browser/)) with URL/SSRF blocking and confirmation tokens for consequential actions.
-- Basic LiveKit RPC device command routing (`control_device` ↔ `deviceCommand` in the web client; currently opens validated `http`/`https` links only).
+- Authorized, allowlisted LiveKit RPC device control ([`src/devices/`](src/devices/), `control_device` ↔ `confirmDeviceAction` / `deviceCommand` in the web client) with one-time session- and participant-bound confirmation dialogs. Currently supports `open_link`, `send_link` (validated `http`/`https` URLs only), and `copy_text` (bounded plain text).
 - [LiveKit Turn Detector](https://docs.livekit.io/agents/logic/turns/turn-detector/), [adaptive interruption handling](https://docs.livekit.io/agents/logic/turns/adaptive-interruption-handling/), preemptive generation, and `ai-coustics` noise cancellation.
 - Session transcripts, traces, and recordings from LiveKit [Agent Observability](https://docs.livekit.io/testing/observability/).
 - [Simulations](https://docs.livekit.io/testing/simulations/) in [`scenarios.yaml`](scenarios.yaml). The GitHub Actions workflow runs only when `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and `GOOGLE_API_KEY` repository secrets are configured; otherwise it skips live inference safely. It installs Playwright Chromium before running scenarios.
@@ -173,6 +173,38 @@ Memory tools support saving, searching, listing, updating, and deleting entries.
 ## Read-only project inspection (M4)
 
 Set `JARVIS_PROJECT_ROOTS` to explicitly authorize project directories (for example, an absolute path to a development workspace). Leave it empty to authorize no folders. Jarvis can list, summarize, read, and search files within those roots; it cannot modify or execute project files. Use `JARVIS_PROJECTS_ENABLED=0` to disable the feature. See `.env.example` for resource limits and all related settings.
+
+## Authorized device control (M7)
+
+Jarvis provides a strictly allowlisted, permission-based device control subsystem in [`src/devices/`](src/devices/) paired with an accessible confirmation dialog in the web client ([`DeviceConfirmationDialog`](frontend/components/devices/device-confirmation-dialog.tsx)).
+
+**Supported actions (web client only):**
+
+- `open_link` / `send_link` — Opens a validated `http://` or `https://` URL (max 2,048 characters; embedded credentials, whitespace, control characters, and non-HTTP schemes are rejected) in a new tab with `noopener,noreferrer`.
+- `copy_text` — Copies bounded plain text (max 500 characters; control characters rejected) using the browser Clipboard API. Returns `unsupported` when the browser context disallows clipboard writes.
+
+**Not supported (explicitly rejected):** arbitrary shell, terminal, PowerShell, app launching, file operations, or model-constructed commands.
+
+**Authorization & security model:**
+
+- Every `control_device` call validates device (`phone`, `laptop`, or `both`), action, target, and rejects unexpected arguments before requesting approval.
+- A spoken "yes" in conversation is never authorization. Every action requires a fresh `confirmDeviceAction` RPC confirmation in the connected Jarvis web UI.
+- Each confirmation uses a one-time `request_id`, random `challenge`, and SHA-256 `fingerprint` bound to the exact LiveKit room name, remote participant identity, device, action, and canonical arguments.
+- Requests expire automatically, cannot be overlapped (per-session lock), and tokens are consumed immediately on verification to prevent replay.
+- Zero clients, multiple ambiguous clients, timeouts, malformed responses, mismatches, or cancellations fail closed without executing.
+
+**Configuration (optional, defaults shown in [`.env.example`](.env.example)):**
+
+- `JARVIS_DEVICE_CONTROL_ENABLED` — `1` by default; set `0` to disable `control_device`.
+- `JARVIS_DEVICE_APPROVAL_TIMEOUT_SECONDS` — `60` by default.
+- `JARVIS_DEVICE_EXECUTION_TIMEOUT_SECONDS` — `8` by default.
+
+**Safe testing (mocked only — no real sensitive device actions executed):**
+
+```console
+uv run pytest tests/test_devices.py tests/test_tool_registry.py
+cd frontend && corepack pnpm test
+```
 
 ## Testing and debugging
 

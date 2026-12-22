@@ -111,14 +111,21 @@ async def test_execute_search_formats_results(monkeypatch: pytest.MonkeyPatch) -
 @pytest.mark.asyncio
 async def test_execute_device_command_validation() -> None:
     with pytest.raises(ToolError, match="Unknown device"):
-        await execute_device_command(device="fridge", action="open_link")
+        await execute_device_command(
+            device="fridge", action="open_link", target="https://example.com"
+        )
 
     with pytest.raises(ToolError, match="No device action"):
-        await execute_device_command(device="laptop", action="   ")
+        await execute_device_command(
+            device="laptop", action="   ", target="https://example.com"
+        )
+
+    with pytest.raises(ToolError, match="not allowed"):
+        await execute_device_command(device="laptop", action="shell", target="whoami")
 
 
 @pytest.mark.asyncio
-async def test_execute_device_command_dispatches_and_handles_errors(
+async def test_execute_device_command_requires_confirmation_and_executes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     calls: list[dict[str, object]] = []
@@ -132,22 +139,35 @@ async def test_execute_device_command_dispatches_and_handles_errors(
             payload: str,
             response_timeout: float,
         ) -> str:
+            parsed = json.loads(payload)
             calls.append(
                 {
                     "destination_identity": destination_identity,
                     "method": method,
-                    "payload": json.loads(payload),
+                    "payload": parsed,
                     "response_timeout": response_timeout,
                 }
             )
-            if destination_identity == "tablet-1":
-                raise TimeoutError("slow client")
-            return '{"status": "ok"}'
+            if method == "confirmDeviceAction":
+                return json.dumps(
+                    {
+                        "request_id": parsed["request_id"],
+                        "challenge": parsed["challenge"],
+                        "fingerprint": parsed["fingerprint"],
+                        "room_name": parsed["room_name"],
+                        "participant_identity": parsed["participant_identity"],
+                        "device": parsed["device"],
+                        "action": parsed["action"],
+                        "status": "approved",
+                        "approved": True,
+                    }
+                )
+            return '{"status": "ok", "message": "Opened link on laptop."}'
 
     fake_room = SimpleNamespace(
+        name="room-1",
         remote_participants={
             "p1": SimpleNamespace(identity="laptop-1"),
-            "p2": SimpleNamespace(identity="tablet-1"),
         },
         local_participant=FakeLocalParticipant(),
     )
@@ -161,18 +181,10 @@ async def test_execute_device_command_dispatches_and_handles_errors(
         target=" https://example.com ",
         timeout_seconds=3.0,
     )
-    assert 'laptop-1: {"status": "ok"}' in result
-    assert "tablet-1: timed out" in result
-    assert calls[0] == {
-        "destination_identity": "laptop-1",
-        "method": "deviceCommand",
-        "payload": {
-            "device": "laptop",
-            "action": "open_link",
-            "target": "https://example.com",
-        },
-        "response_timeout": 3.0,
-    }
+    assert "laptop-1: Opened link on laptop." in result
+    assert [c["method"] for c in calls] == ["confirmDeviceAction", "deviceCommand"]
+    assert calls[1]["destination_identity"] == "laptop-1"
+    assert calls[1]["response_timeout"] == 3.0
 
 
 @pytest.mark.asyncio
@@ -185,4 +197,6 @@ async def test_execute_device_command_without_room_context(
     monkeypatch.setattr("tool_registry.get_job_context", boom)
 
     with pytest.raises(ToolError, match="No device connection"):
-        await execute_device_command(device="phone", action="open_link")
+        await execute_device_command(
+            device="phone", action="open_link", target="https://example.com"
+        )
