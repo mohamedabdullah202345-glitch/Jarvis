@@ -90,10 +90,14 @@ def _read_authorized_file(root: Path, relative_path: Path, max_bytes: int) -> by
         for part in relative_path.parts:
             candidate = candidate / part
             if candidate.is_symlink():
-                raise ProjectPolicyError("Symbolic links are not allowed in project reads.")
+                raise ProjectPolicyError(
+                    "Symbolic links are not allowed in project reads."
+                )
         candidate = candidate.resolve(strict=True)
         if not candidate.is_relative_to(root.resolve()):
-            raise ProjectPolicyError("Access outside the authorized project folder is denied.")
+            raise ProjectPolicyError(
+                "Access outside the authorized project folder is denied."
+            )
         with candidate.open("rb") as handle:
             data = handle.read(max_bytes + 1)
         if len(data) > max_bytes:
@@ -134,7 +138,9 @@ def _read_authorized_file(root: Path, relative_path: Path, max_bytes: int) -> by
             os.close(file_fd)
     except OSError as exc:
         if exc.errno in {errno.ELOOP, errno.ENOTDIR}:
-            raise ProjectPolicyError("Symbolic links are not allowed in project reads.") from exc
+            raise ProjectPolicyError(
+                "Symbolic links are not allowed in project reads."
+            ) from exc
         raise
     finally:
         os.close(current_fd)

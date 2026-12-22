@@ -187,7 +187,6 @@ def test_empty_and_multiple_authorized_roots(tmp_path: Path) -> None:
     assert entries_a == ["a.py"]
 
 
-
 def test_read_file_rejects_symlinked_parent_and_file(tmp_path: Path) -> None:
     root = _build_sample_project(tmp_path)
     outside_dir = tmp_path / "outside_dir"

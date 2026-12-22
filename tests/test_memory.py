@@ -141,7 +141,6 @@ def test_store_rejects_secret_on_create_and_update(tmp_path: Path) -> None:
     store.close()
 
 
-
 @pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits are not portable")
 def test_memory_database_and_directory_are_private(tmp_path: Path) -> None:
     directory = tmp_path / "private-memory"
