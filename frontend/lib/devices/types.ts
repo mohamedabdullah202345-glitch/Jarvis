@@ -188,7 +188,6 @@ export function parseDeviceCommandPayload(
   return { ok: true, command: { device, action, target } };
 }
 
-
 /**
  * Validate and consume the one-shot approval on the web client before any side effect.
  * A command RPC without a matching approval created by the confirmation dialog is rejected.
