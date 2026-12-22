@@ -18,12 +18,12 @@ import {
 } from '@/components/agents-ui/agent-control-bar';
 import { DeviceConfirmationDialog } from '@/components/devices/device-confirmation-dialog';
 import {
+  type ApprovedDeviceAuthorization,
+  consumeAuthorizedDeviceCommand,
+  getDeviceActionLabel,
+  parseDeviceConfirmationRequest,
   type DeviceConfirmationRequest,
   type DeviceConfirmationResponse,
-  getDeviceActionLabel,
-  consumeAuthorizedDeviceCommand,
-  parseDeviceConfirmationRequest,
-  type ApprovedDeviceAuthorization,
 } from '@/lib/devices/types';
 import { cn } from '@/lib/shadcn/utils';
 import { TileLayout } from './tile-view';
@@ -251,6 +251,9 @@ export function AgentSessionView_01({
 
   useEffect(() => {
     if (!room) return;
+
+    const approvedDeviceAuthorizations = approvedDeviceAuthorizations;
+    const consumedDeviceRequestIds = consumedDeviceRequestIds;
 
     const handleDeviceCommand = async (data: RpcInvocationData) => {
       try {
