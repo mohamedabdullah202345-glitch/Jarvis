@@ -187,7 +187,7 @@ Jarvis provides a strictly allowlisted, permission-based device control subsyste
 
 **Authorization & security model:**
 
-- Every `control_device` call validates device (`phone`, `laptop`, or `both`), action, target, and rejects unexpected arguments before requesting approval.
+- Every `control_device` call validates a single supported device (`phone` or `laptop`), action, target, and rejects unexpected arguments before requesting approval. Multi-device (`both`) targeting is intentionally disabled until separate per-device authorization and execution are implemented.
 - A spoken "yes" in conversation is never authorization. Every action requires a fresh `confirmDeviceAction` RPC confirmation in the connected Jarvis web UI.
 - Each confirmation uses a one-time `request_id`, random `challenge`, and SHA-256 `fingerprint` bound to the exact LiveKit room name, remote participant identity, device, action, and canonical arguments.
 - Requests expire automatically, cannot be overlapped (per-session lock), and tokens are consumed immediately on verification to prevent replay.
