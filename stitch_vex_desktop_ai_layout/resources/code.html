@@ -1,0 +1,372 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resources — Vex</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#2563EB',
+        'on-primary': '#FFFFFF',
+        'primary-soft': '#162442',
+        'accent': '#38BDF8',
+        'on-accent': '#0B0E14',
+        'accent-soft': '#0F2537',
+        'secondary': '#94A3B8',
+        'on-secondary': '#0B0E14',
+        'background': '#0B0E14',
+        'on-background': '#F1F5F9',
+        'surface': '#121721',
+        'on-surface': '#F1F5F9',
+        'surface-2': '#19202D',
+        'on-surface-2': '#F1F5F9',
+        'ink': '#F1F5F9',
+        'ink-2': '#94A3B8',
+        'ink-muted': '#818FA4',
+        'line': '#263042',
+        'inverse': '#222B3B',
+        'on-inverse': '#F8FAFC',
+        'success': '#52A382',
+        'on-success': '#0B0E14',
+        'warning': '#C79A4B',
+        'on-warning': '#0B0E14',
+        'danger': '#D17575',
+        'on-danger': '#0B0E14',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'xl': '16px',
+        '2xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Plus Jakarta Sans"', '"Inter"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', '"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-md': ['32px', { lineHeight: '38px', letterSpacing: '-0.7px', fontWeight: '600' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['19px', { lineHeight: '26px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,200..600,0..1,0&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 24; }
+    .icon-active { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-ink font-body antialiased selection:bg-accent/20 selection:text-ink">
+  <div class="min-h-[1024px] w-full flex bg-background text-ink relative overflow-hidden" style="background-image: radial-gradient(ellipse 60% 48% at 42% 22%, rgba(37, 99, 235, 0.12) 0%, rgba(6, 182, 212, 0.075) 38%, transparent 70%), radial-gradient(circle at 80% 72%, rgba(6, 182, 212, 0.06) 0%, transparent 46%);" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Floating Spatial Navigation Rail -->
+    <aside aria-label="Spatial navigation" class="w-[84px] shrink-0 py-5 pl-4 flex flex-col justify-center z-30">
+      <div class="rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/[0.1] py-4 px-2 flex flex-col items-center justify-between gap-5 shadow-[0_24px_56px_rgba(4,7,12,0.68),inset_0_1px_0_rgba(255,255,255,0.06)]">
+        <!-- Brand & Quick Command -->
+        <div class="flex flex-col items-center gap-2.5">
+          <a href="../home/Home.html" aria-label="Vex Home" class="px-2 py-1.5 rounded-xl bg-surface hover:bg-surface-2 flex items-center justify-center gap-1.5 transition-colors duration-200">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="shrink-0">
+              <defs>
+                <linearGradient id="vex-iso-cyan" x1="4" y1="5" x2="12" y2="14" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#06B6D4"></stop>
+                  <stop offset="100%" stop-color="#0EA5E9"></stop>
+                </linearGradient>
+                <linearGradient id="vex-iso-blue" x1="12" y1="5" x2="20" y2="14" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#06B6D4"></stop>
+                  <stop offset="100%" stop-color="#2563EB"></stop>
+                </linearGradient>
+                <linearGradient id="vex-iso-deep" x1="8" y1="12" x2="16" y2="21" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#2563EB"></stop>
+                  <stop offset="100%" stop-color="#1D4ED8"></stop>
+                </linearGradient>
+              </defs>
+              <path d="M4.2 7.5L8.2 5.2L12 7.4V12L8.2 14.2L4.2 11.9V7.5Z" fill="url(#vex-iso-cyan)"></path>
+              <path d="M12 7.4L15.8 5.2L19.8 7.5V11.9L15.8 14.2L12 12V7.4Z" fill="url(#vex-iso-blue)"></path>
+              <path d="M8.2 14.2L12 12L15.8 14.2V18.8L12 21L8.2 18.8V14.2Z" fill="url(#vex-iso-deep)"></path>
+              <path d="M4.2 7.5L12 12L19.8 7.5M12 12V21" stroke="#F1F5F9" stroke-opacity="0.28" stroke-width="0.7" stroke-linejoin="round"></path>
+            </svg>
+            <span class="font-headline font-semibold text-[11px] tracking-tight text-ink leading-none">Vex</span>
+          </a>
+          <button type="button" aria-label="Quick Search (⌘K)" class="group relative w-10 h-10 rounded-xl text-ink-2 hover:text-ink hover:bg-white/[0.06] flex items-center justify-center transition-all duration-200">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <path d="m20 20-3.5-3.5"></path>
+            </svg>
+            <span class="pointer-events-none absolute left-full ml-3 px-2.5 py-1 rounded-lg bg-surface-2/95 border border-white/[0.1] font-label text-label-sm text-ink whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150">Search · ⌘K</span>
+          </button>
+        </div>
+
+        <div class="w-6 h-px bg-white/[0.08]" aria-hidden="true"></div>
+
+        <!-- Primary Destinations -->
+        <nav aria-label="Primary navigation" class="flex flex-col items-center gap-2.5">
+          <a href="../home/Home.html" aria-label="Home" class="group relative w-10 h-10 rounded-xl text-ink-2 hover:text-ink hover:bg-white/[0.06] flex items-center justify-center transition-all duration-200">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5Z"></path>
+            </svg>
+            <span class="pointer-events-none absolute left-full ml-3 px-2.5 py-1 rounded-lg bg-surface-2/95 border border-white/[0.1] font-label text-label-sm text-ink whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150">Home</span>
+          </a>
+          <a href="../assistant/Assistant.html" aria-label="Assistant" class="group relative w-10 h-10 rounded-xl text-ink-2 hover:text-ink hover:bg-white/[0.06] flex items-center justify-center transition-all duration-200">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path>
+              <path d="M20 3v4M22 5h-4"></path>
+            </svg>
+            <span class="pointer-events-none absolute left-full ml-3 px-2.5 py-1 rounded-lg bg-surface-2/95 border border-white/[0.1] font-label text-label-sm text-ink whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150">Assistant</span>
+          </a>
+          <a href="../workspace/Workspace.html" aria-label="Workspace" class="group relative w-10 h-10 rounded-xl text-ink-2 hover:text-ink hover:bg-white/[0.06] flex items-center justify-center transition-all duration-200">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2.5"></rect>
+              <path d="M3 9.5h18M9 9.5V20"></path>
+            </svg>
+            <span class="pointer-events-none absolute left-full ml-3 px-2.5 py-1 rounded-lg bg-surface-2/95 border border-white/[0.1] font-label text-label-sm text-ink whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150">Workspace</span>
+          </a>
+          <a href="../play-create/PlayAndCreate.html" aria-label="Play &amp; Create" class="group relative w-10 h-10 rounded-xl text-ink-2 hover:text-ink hover:bg-white/[0.06] flex items-center justify-center transition-all duration-200">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"></path>
+              <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"></path>
+            </svg>
+            <span class="pointer-events-none absolute left-full ml-3 px-2.5 py-1 rounded-lg bg-surface-2/95 border border-white/[0.1] font-label text-label-sm text-ink whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150">Play &amp; Create</span>
+          </a>
+          <a href="../resources/Resources.html" aria-current="page" aria-label="Resources" class="group relative w-10 h-10 rounded-xl bg-surface border border-accent/30 text-accent flex items-center justify-center shadow-[0_0_16px_rgba(6,182,212,0.16)] transition-all duration-200">
+            <span class="absolute left-0 w-0.5 h-5 rounded-r-full bg-accent shadow-[0_0_10px_rgba(6,182,212,0.75)]" aria-hidden="true"></span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" fill="#06B6D4" fill-opacity="0.18"></path>
+            </svg>
+            <span class="pointer-events-none absolute left-full ml-3 px-2.5 py-1 rounded-lg bg-surface-2/95 border border-white/[0.1] font-label text-label-sm text-ink whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150">Resources</span>
+          </a>
+          <a href="../studio/Studio.html" aria-label="Studio" class="group relative w-10 h-10 rounded-xl text-ink-2 hover:text-ink hover:bg-white/[0.06] flex items-center justify-center transition-all duration-200">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+              <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+              <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
+              <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path>
+            </svg>
+            <span class="pointer-events-none absolute left-full ml-3 px-2.5 py-1 rounded-lg bg-surface-2/95 border border-white/[0.1] font-label text-label-sm text-ink whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150">Studio</span>
+          </a>
+        </nav>
+
+        <div class="w-6 h-px bg-white/[0.08]" aria-hidden="true"></div>
+
+        <!-- Bottom Utility -->
+        <div class="flex flex-col items-center gap-2.5">
+          <a href="../settings/Settings.html" aria-label="Settings" class="group relative w-10 h-10 rounded-xl text-ink-2 hover:text-ink hover:bg-white/[0.06] flex items-center justify-center transition-all duration-200">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+            <span class="pointer-events-none absolute left-full ml-3 px-2.5 py-1 rounded-lg bg-surface-2/95 border border-white/[0.1] font-label text-label-sm text-ink whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150">Settings</span>
+          </a>
+          <a href="../user-profile/UserProfile.html" aria-label="Account" class="group relative w-10 h-10 rounded-xl hover:bg-white/[0.06] flex items-center justify-center transition-all duration-200">
+            <span class="relative w-8 h-8 rounded-full bg-primary-soft border border-white/[0.14] group-hover:border-accent/50 flex items-center justify-center font-label text-label-sm text-ink transition-colors">
+              <span>A</span>
+              <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-success border-2 border-surface" aria-hidden="true"></span>
+            </span>
+            <span class="pointer-events-none absolute left-full ml-3 px-2.5 py-1 rounded-lg bg-surface-2/95 border border-white/[0.1] font-label text-label-sm text-ink whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150">Account</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Saved Content & Memories -->
+    <div class="flex-1 min-w-0 min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <header class="h-16 shrink-0 px-gutter-xl flex items-center justify-between">
+        <div class="flex items-center gap-gutter-md">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ink tracking-tight">Resources</h1>
+          <span class="text-ink-muted/40" aria-hidden="true">/</span>
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2">Saved Notes &amp; What Vex Remembers</span>
+        </div>
+
+        <!-- COMPONENT: button-with-icon -->
+        <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-2 rounded-full bg-primary text-on-primary border border-white/[0.14] font-label text-label-md hover:bg-primary/90 hover:-translate-y-0.5 transition-all duration-200 shadow-[0_0_24px_rgba(37,99,235,0.35)]">
+          <span class="material-symbols-outlined text-[17px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-md">New Note</span>
+        </button>
+      </header>
+
+      <main class="flex-1 px-gutter-xl pb-8 flex gap-gutter-xl min-h-0">
+        <!-- Left Memory Stream -->
+        <div class="flex-1 min-w-0 flex flex-col gap-6 pt-2">
+          <!-- Natural Collections Filter & Search -->
+          <div class="flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" data-filter="all" class="px-3.5 py-1.5 rounded-full bg-surface-2/90 border border-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] font-label text-label-sm text-ink transition-all">All</button>
+              <button type="button" data-filter="preferences" class="px-3.5 py-1.5 rounded-full bg-surface/60 border border-white/[0.06] hover:bg-surface-2/80 font-label text-label-sm text-ink-2 hover:text-ink transition-all">Preferences</button>
+              <button type="button" data-filter="projects" class="px-3.5 py-1.5 rounded-full bg-surface/60 border border-white/[0.06] hover:bg-surface-2/80 font-label text-label-sm text-ink-2 hover:text-ink transition-all">Projects</button>
+              <button type="button" data-filter="notes" class="px-3.5 py-1.5 rounded-full bg-surface/60 border border-white/[0.06] hover:bg-surface-2/80 font-label text-label-sm text-ink-2 hover:text-ink transition-all">Saved Notes</button>
+              <button type="button" data-filter="notion" class="px-3.5 py-1.5 rounded-full bg-surface/60 border border-white/[0.06] hover:bg-surface-2/80 font-label text-label-sm text-ink-2 hover:text-ink transition-all">Notion</button>
+            </div>
+            <div class="relative w-64 shrink-0">
+              <span class="material-symbols-outlined text-[16px] text-ink-muted absolute left-3.5 top-2.5" aria-hidden="true">search</span>
+              <input type="search" placeholder="Find a note or memory..." class="w-full pl-9 pr-4 py-1.5 rounded-full bg-surface/70 backdrop-blur-xl border border-white/[0.08] font-body text-body-sm text-ink placeholder:text-ink-muted focus:border-accent/50 focus:ring-0">
+            </div>
+          </div>
+
+          <!-- Layered Glass Memory Stream -->
+          <div class="flex flex-col gap-3">
+            <button type="button" data-memory-item data-title="Prefers morning deep-study blocks" data-date="Dec 18" data-content="Vex schedules focused reading and study sessions before noon and keeps late afternoons free for workouts." data-origin="Learned naturally from a conversation on Dec 18." class="w-full text-left p-5 rounded-2xl bg-surface/75 backdrop-blur-xl border border-accent/35 shadow-[0_18px_42px_rgba(4,7,12,0.48),inset_0_1px_0_rgba(255,255,255,0.06)] flex items-center justify-between gap-gutter-md transition-all group">
+              <div class="flex flex-col gap-1.5 min-w-0">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-1.5 h-1.5 rounded-full bg-accent shadow-[0_0_0_4px_rgba(6,182,212,0.16)]" aria-hidden="true"></span>
+                  <span class="font-label text-label-sm text-accent">Preferences</span>
+                  <span class="text-ink-muted/40" aria-hidden="true">·</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-2">Remembered Dec 18</span>
+                </div>
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-ink">Prefers morning deep-study blocks</h2>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-ink-2">Vex schedules focused reading and study sessions before noon and keeps late afternoons free for workouts.</p>
+              </div>
+              <span class="material-symbols-outlined text-[18px] text-accent shrink-0 mt-1" aria-hidden="true">arrow_forward</span>
+            </button>
+
+            <button type="button" data-memory-item data-title="Personal Weekly Routine &amp; Habits" data-date="2h ago" data-content="Key notes on your recurring study blocks, gym schedule, and evening wind-down preferences." data-origin="Captured while organizing your weekly focus plan 2 hours ago." class="w-full text-left p-5 rounded-2xl bg-surface/65 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_38px_rgba(4,7,12,0.4),inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-surface-2/80 hover:border-white/[0.14] hover:-translate-y-0.5 flex items-center justify-between gap-gutter-md transition-all group">
+              <div class="flex flex-col gap-1.5 min-w-0">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-1.5 h-1.5 rounded-full bg-primary" aria-hidden="true"></span>
+                  <span class="font-label text-label-sm text-ink-2">Projects</span>
+                  <span class="text-ink-muted/40" aria-hidden="true">·</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-2">Updated 2h ago</span>
+                </div>
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-ink group-hover:text-accent transition-colors">Personal Weekly Routine &amp; Habits</h2>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-ink-2">Key notes on your recurring study blocks, gym schedule, and evening wind-down preferences.</p>
+              </div>
+              <span class="material-symbols-outlined text-[18px] text-ink-muted group-hover:text-ink shrink-0 mt-1 transition-colors" aria-hidden="true">arrow_forward</span>
+            </button>
+
+            <button type="button" data-memory-item data-title="Weekly Priorities &amp; Reading List" data-date="Today" data-content="Your linked Notion page for weekly goals, lecture notes, and weekend reading." data-origin="Synced automatically from your Notion workspace." class="w-full text-left p-5 rounded-2xl bg-surface/65 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_38px_rgba(4,7,12,0.4),inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-surface-2/80 hover:border-white/[0.14] hover:-translate-y-0.5 flex items-center justify-between gap-gutter-md transition-all group">
+              <div class="flex flex-col gap-1.5 min-w-0">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-1.5 h-1.5 rounded-full bg-ink-2" aria-hidden="true"></span>
+                  <span class="font-label text-label-sm text-ink-2">Notion</span>
+                  <span class="text-ink-muted/40" aria-hidden="true">·</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-2">Synced today</span>
+                </div>
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-ink group-hover:text-accent transition-colors">Weekly Priorities &amp; Reading List</h2>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-ink-2">Your linked Notion page for weekly goals, lecture notes, and weekend reading.</p>
+              </div>
+              <span class="material-symbols-outlined text-[18px] text-ink-muted group-hover:text-ink shrink-0 mt-1 transition-colors" aria-hidden="true">arrow_forward</span>
+            </button>
+
+            <button type="button" data-memory-item data-title="Cognitive Load &amp; Memory Retention Notes" data-date="Tuesday" data-content="Voice-dictated study notes from Tuesday evening&#39;s review session covering spaced repetition and active recall." data-origin="Dictated during a voice session on Tuesday." class="w-full text-left p-5 rounded-2xl bg-surface/65 backdrop-blur-xl border border-white/[0.08] shadow-[0_16px_38px_rgba(4,7,12,0.4),inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-surface-2/80 hover:border-white/[0.14] hover:-translate-y-0.5 flex items-center justify-between gap-gutter-md transition-all group">
+              <div class="flex flex-col gap-1.5 min-w-0">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="w-1.5 h-1.5 rounded-full bg-ink-2" aria-hidden="true"></span>
+                  <span class="font-label text-label-sm text-ink-2">Saved Notes</span>
+                  <span class="text-ink-muted/40" aria-hidden="true">·</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-ink-2">Tuesday</span>
+                </div>
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-ink group-hover:text-accent transition-colors">Cognitive Load &amp; Memory Retention Notes</h2>
+                <p data-design-text-token="body-md" class="font-body text-body-md text-ink-2">Voice-dictated study notes from Tuesday evening&#39;s review session.</p>
+              </div>
+              <span class="material-symbols-outlined text-[18px] text-ink-muted group-hover:text-ink shrink-0 mt-1 transition-colors" aria-hidden="true">arrow_forward</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Floating Translucent Note & Memory Reader -->
+        <aside aria-label="Note details" class="w-80 shrink-0 flex flex-col">
+          <div class="flex-1 rounded-2xl bg-surface/75 backdrop-blur-xl border border-white/[0.08] p-6 flex flex-col justify-between gap-6 shadow-[0_20px_50px_rgba(4,7,12,0.58),inset_0_1px_0_rgba(255,255,255,0.06)]">
+            <div class="flex flex-col gap-5">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-ink">Saved Note</span>
+                <span id="reader-date" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-accent">Dec 18</span>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="memory-title" data-design-text-token="label-md" class="font-label text-label-md text-ink-2">Title</label>
+                <input id="memory-title" type="text" value="Prefers morning deep-study blocks" class="w-full px-3.5 py-2 rounded-xl bg-background/60 border border-white/[0.08] font-body text-body-md text-ink focus:border-accent/50 focus:ring-0">
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="memory-content" data-design-text-token="label-md" class="font-label text-label-md text-ink-2">What Vex remembers</label>
+                <textarea id="memory-content" rows="5" class="w-full px-3.5 py-2 rounded-xl bg-background/60 border border-white/[0.08] font-body text-body-md text-ink focus:border-accent/50 focus:ring-0">Vex schedules focused reading and study sessions before noon and keeps late afternoons free for workouts.</textarea>
+              </div>
+
+              <p id="reader-origin" data-design-text-token="body-sm" class="font-body text-body-sm text-ink-2 text-balance">Learned naturally from a conversation on Dec 18.</p>
+            </div>
+
+            <div class="pt-4 border-t border-white/[0.08] flex items-center justify-between gap-gutter-sm">
+              <button type="button" class="px-3.5 py-1.5 rounded-full bg-white/[0.05] text-ink-2 hover:text-danger hover:bg-danger/15 font-label text-label-sm transition-colors duration-200">Forget this</button>
+              <button type="button" class="px-5 py-1.5 rounded-full bg-primary text-on-primary border border-white/[0.14] font-label text-label-sm hover:bg-primary/90 transition-all duration-200 shadow-[0_0_20px_rgba(37,99,235,0.35)]">Save</button>
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const filterBtns = document.querySelectorAll('[data-filter]');
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => {
+          b.className = b === btn
+            ? 'px-3.5 py-1.5 rounded-full bg-surface-2/90 font-label text-label-sm text-ink transition-colors'
+            : 'px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.08] font-label text-label-sm text-ink-2 hover:text-ink transition-colors';
+        });
+      });
+    });
+
+    const memoryItems = document.querySelectorAll('[data-memory-item]');
+    const rTitle = document.getElementById('memory-title');
+    const rContent = document.getElementById('memory-content');
+    const rDate = document.getElementById('reader-date');
+    const rOrigin = document.getElementById('reader-origin');
+
+    memoryItems.forEach(item => {
+      item.addEventListener('click', () => {
+        memoryItems.forEach(i => {
+          i.classList.toggle('bg-white/[0.03]', i === item);
+        });
+        rTitle.value = item.dataset.title;
+        rContent.value = item.dataset.content;
+        rDate.textContent = item.dataset.date;
+        rOrigin.textContent = item.dataset.origin;
+      });
+    });
+  </script>
+
+
+</body></html>
