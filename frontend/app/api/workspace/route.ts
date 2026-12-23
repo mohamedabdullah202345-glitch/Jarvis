@@ -45,18 +45,41 @@ function requireProject(projectName: string | null) {
   return { project: match, projects };
 }
 
+function isLoopbackHost(hostname: string): boolean {
+  const normalized = hostname.toLowerCase().replace(/^\\[|\\]$/g, '');
+  return normalized === 'localhost' || normalized === '127.0.0.1' || normalized === '::1';
+}
+
+function isLocalBrowserRequest(req: Request): boolean {
+  const hostHeader = req.headers.get('host');
+  const originHeader = req.headers.get('origin');
+  if (!hostHeader || !originHeader) return false;
+
+  try {
+    const requestUrl = new URL(req.url);
+    const originUrl = new URL(originHeader);
+    const requestHost = new URL(`${requestUrl.protocol}//${hostHeader}`);
+    return (
+      isLoopbackHost(requestHost.hostname) &&
+      isLoopbackHost(originUrl.hostname) &&
+      originUrl.origin === requestUrl.origin
+    );
+  } catch {
+    return false;
+  }
+}
+
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const action = (searchParams.get('action') || 'projects').trim().toLowerCase();
-  const enabled = (process.env.JARVIS_PROJECTS_ENABLED ?? '1').trim() !== '0';
-
-  if (!enabled) {
+  // Filesystem inspection is opt-in and restricted to same-origin loopback browser requests.
+  if (process.env.JARVIS_PROJECTS_ENABLED !== '1' || !isLocalBrowserRequest(req)) {
     return NextResponse.json(
       {
-        error: 'Read-only project inspection is disabled (JARVIS_PROJECTS_ENABLED=0).',
+        error: 'Read-only project inspection is disabled or this request is not from the local Vex browser.',
         projects: [],
       },
-      { status: 403 }
+      { status: 403, headers: { 'Cache-Control': 'no-store', 'Vary': 'Origin' } }
     );
   }
 
