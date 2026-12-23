@@ -42,6 +42,29 @@ export interface DeviceCommandContext {
   caller_identity: string;
 }
 
+/**
+ * Open a validated http/https URL in a new tab and report failure honestly if
+ * the browser blocks the popup (window.open returns null).
+ */
+export function openExternalLinkSafely(
+  url: string,
+  device: string,
+  openFn: (target: string, windowTarget?: string, features?: string) => unknown = (t, w, f) =>
+    window.open(t, w, f)
+): { status: 'ok' | 'error'; message: string } {
+  const opened = openFn(url, '_blank', 'noopener,noreferrer');
+  if (!opened) {
+    return {
+      status: 'error',
+      message: `Browser blocked opening the link on ${device}. Allow popups and try again.`,
+    };
+  }
+  return {
+    status: 'ok',
+    message: `Opened link on ${device}.`,
+  };
+}
+
 export function isAllowedDeviceAction(value: unknown): value is AllowedDeviceAction {
   return (
     typeof value === 'string' &&

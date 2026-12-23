@@ -53,19 +53,11 @@ export default function RootLayout({ children }: RootLayoutProps) {
       )}
     >
       <head>
-        <title>Jarvis</title>
-        <meta
-          name="description"
-          content="Jarvis — personal voice AI assistant built with LiveKit"
-        />
+        <title>Vex</title>
+        <meta name="description" content="Vex — personal voice AI companion built with LiveKit" />
       </head>
       <body className="overflow-x-hidden">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           <a
             href="#main-content"
             className="bg-background text-foreground border-border sr-only fixed top-3 left-3 z-[60] rounded-md border px-3 py-1.5 text-sm font-medium focus:not-sr-only"
@@ -73,10 +65,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
             Skip to main content
           </a>
 
-          <header className="pointer-events-none fixed top-0 left-0 z-50 flex w-full items-center justify-between px-4 py-3 md:px-6 md:py-5">
-            <span className="text-foreground font-mono text-xs font-bold tracking-[0.2em] uppercase">
-              Jarvis
-            </span>
+          <header className="pointer-events-none fixed top-0 right-0 left-0 z-30 flex items-center justify-end px-4 py-3 md:px-6 md:py-4">
             <div className="pointer-events-auto">
               <ThemeToggle />
             </div>
