@@ -52,18 +52,24 @@ function isLoopbackHost(hostname: string): boolean {
 
 function isLocalBrowserRequest(req: Request): boolean {
   const hostHeader = req.headers.get('host');
-  const originHeader = req.headers.get('origin');
-  if (!hostHeader || !originHeader) return false;
+  if (!hostHeader) return false;
 
   try {
     const requestUrl = new URL(req.url);
-    const originUrl = new URL(originHeader);
     const requestHost = new URL(`${requestUrl.protocol}//${hostHeader}`);
-    return (
-      isLoopbackHost(requestHost.hostname) &&
-      isLoopbackHost(originUrl.hostname) &&
-      originUrl.origin === requestUrl.origin
-    );
+    if (!isLoopbackHost(requestHost.hostname)) return false;
+
+    const fetchSite = req.headers.get('sec-fetch-site');
+    if (fetchSite && fetchSite !== 'same-origin') return false;
+
+    const originHeader = req.headers.get('origin');
+    if (originHeader) {
+      const originUrl = new URL(originHeader);
+      return isLoopbackHost(originUrl.hostname) && originUrl.origin === requestUrl.origin;
+    }
+
+    // Same-origin browser GET requests may omit Origin; require Fetch Metadata in that case.
+    return fetchSite === 'same-origin';
   } catch {
     return false;
   }
