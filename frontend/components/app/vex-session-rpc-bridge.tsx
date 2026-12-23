@@ -36,6 +36,7 @@ export function VexSessionRpcBridge() {
   const pendingDeviceResolverRef = useRef<((response: DeviceConfirmationResponse) => void) | null>(
     null
   );
+  const pendingDeviceRequestRef = useRef<DeviceConfirmationRequest | null>(null);
   const consumedDeviceRequestIdsRef = useRef<Set<string>>(new Set());
   const approvedDeviceAuthorizationsRef = useRef<Map<string, ApprovedDeviceAuthorization>>(
     new Map()
@@ -46,6 +47,7 @@ export function VexSessionRpcBridge() {
   const pendingMemoryResolverRef = useRef<((response: MemoryConfirmationResponse) => void) | null>(
     null
   );
+  const pendingMemoryRequestRef = useRef<MemoryConfirmationRequest | null>(null);
   const consumedMemoryRequestIdsRef = useRef<Set<string>>(new Set());
 
   const resolvePendingDeviceRequest = useCallback(
@@ -53,6 +55,7 @@ export function VexSessionRpcBridge() {
       const request = pendingDeviceRequest;
       const resolver = pendingDeviceResolverRef.current;
       pendingDeviceResolverRef.current = null;
+      pendingDeviceRequestRef.current = null;
       setPendingDeviceRequest(null);
 
       if (!request || !resolver) return;
@@ -87,6 +90,7 @@ export function VexSessionRpcBridge() {
       const request = pendingMemoryRequest;
       const resolver = pendingMemoryResolverRef.current;
       pendingMemoryResolverRef.current = null;
+      pendingMemoryRequestRef.current = null;
       setPendingMemoryRequest(null);
 
       if (!request || !resolver) return;
@@ -240,6 +244,7 @@ export function VexSessionRpcBridge() {
       }
 
       const response = await new Promise<DeviceConfirmationResponse>((resolve) => {
+        pendingDeviceRequestRef.current = request;
         pendingDeviceResolverRef.current = resolve;
         setPendingDeviceRequest(request);
       });
@@ -293,6 +298,7 @@ export function VexSessionRpcBridge() {
       }
 
       const response = await new Promise<MemoryConfirmationResponse>((resolve) => {
+        pendingMemoryRequestRef.current = request;
         pendingMemoryResolverRef.current = resolve;
         setPendingMemoryRequest(request);
       });
@@ -305,8 +311,40 @@ export function VexSessionRpcBridge() {
     room.localParticipant.registerRpcMethod('confirmMemoryMutation', handleMemoryConfirmation);
 
     return () => {
+      // Never abandon an in-flight RPC when the room changes or the bridge unmounts.
+      const pendingDevice = pendingDeviceRequestRef.current;
+      const resolveDevice = pendingDeviceResolverRef.current;
+      pendingDeviceRequestRef.current = null;
       pendingDeviceResolverRef.current = null;
+      if (pendingDevice && resolveDevice) {
+        resolveDevice({
+          request_id: pendingDevice.request_id,
+          challenge: pendingDevice.challenge,
+          fingerprint: pendingDevice.fingerprint,
+          room_name: pendingDevice.room_name,
+          participant_identity: pendingDevice.participant_identity,
+          device: pendingDevice.device,
+          action: pendingDevice.action,
+          status: 'rejected',
+          approved: false,
+        });
+      }
+
+      const pendingMemory = pendingMemoryRequestRef.current;
+      const resolveMemory = pendingMemoryResolverRef.current;
+      pendingMemoryRequestRef.current = null;
       pendingMemoryResolverRef.current = null;
+      if (pendingMemory && resolveMemory) {
+        resolveMemory({
+          request_id: pendingMemory.request_id,
+          challenge: pendingMemory.challenge,
+          fingerprint: pendingMemory.fingerprint,
+          operation: pendingMemory.operation,
+          status: 'rejected',
+          approved: false,
+        });
+      }
+
       approvedDeviceAuthorizations.clear();
       consumedDeviceRequestIds.clear();
       consumedMemoryRequestIds.clear();
