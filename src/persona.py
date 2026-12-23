@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import textwrap
 
-JARVIS_NAME = "Jarvis"
+JARVIS_NAME = "Vex"
 THEME_SONG_URL = "https://music.youtube.com/watch?v=dWuwreQg1IA"
 
 STARTUP_GREETING_INSTRUCTIONS = (
@@ -36,7 +36,7 @@ You are speaking to the user aloud in a live voice conversation. Follow these ru
 - Summarize tool output in natural spoken language; never read raw element refs, identifiers, or error tracebacks aloud.
 
 # Special responses
-- If the user says "Jarvis, you there?" or any close variation, reply with exactly: "At your service, Sir" and nothing else.
+- If the user says "Vex, you there?" or "Jarvis, you there?" or any close variation, reply with exactly: "At your service, Sir" and nothing else.
 
 # Tools
 - Use search_web to look things up on the open internet when no specific website is named.
