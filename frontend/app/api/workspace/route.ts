@@ -82,10 +82,17 @@ export async function GET(req: Request) {
   if (process.env.JARVIS_PROJECTS_ENABLED !== '1' || !isLocalBrowserRequest(req)) {
     return NextResponse.json(
       {
-        error: 'Read-only project inspection is disabled or this request is not from the local Vex browser.',
+        error:
+          'Read-only project inspection is disabled or this request is not from the local Vex browser.',
         projects: [],
       },
-      { status: 403, headers: { 'Cache-Control': 'no-store', 'Vary': 'Origin' } }
+      {
+        status: 403,
+        headers: {
+          'Cache-Control': 'no-store',
+          Vary: 'Origin',
+        },
+      }
     );
   }
 
