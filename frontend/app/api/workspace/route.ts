@@ -46,7 +46,7 @@ function requireProject(projectName: string | null) {
 }
 
 function isLoopbackHost(hostname: string): boolean {
-  const normalized = hostname.toLowerCase().replace(/^\\[|\\]$/g, '');
+  const normalized = hostname.toLowerCase().replace(/^\[|\]$/g, '');
   return normalized === 'localhost' || normalized === '127.0.0.1' || normalized === '::1';
 }
 
